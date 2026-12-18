@@ -21,7 +21,7 @@
             <div class="portal-hero-panel">
                 <div class="portal-top-badge">
                     <span class="pulse-dot"></span>
-                    <span>PLATAFORMA VTT SINCRONIZADA // V6.0</span>
+                    <span>PLATAFORMA VTT SINCRONIZADA // V6.1</span>
                 </div>
 
                 <div class="portal-brand-hero">
@@ -484,20 +484,34 @@
                 </div>
             </section>
 
-            <!-- PÁGINA 02 — CONDIÇÕES E MOCHILA (COM SISTEMA DE PESO AUTOMÁTICO) -->
+            <!-- PÁGINA 02 — CONDIÇÕES E MOCHILA (ENTRADAS ESTRUTURADAS COM NOME + DESCRIÇÃO) -->
             <section id="page-2" class="page-section hidden">
                 <div class="three-col-grid">
+                    <!-- FERIMENTOS PERMANENTES -->
                     <div class="card">
-                        <div class="section-header"><h2 class="section-title red">Ferimentos Permanentes</h2></div>
-                        <textarea id="field-ferimentos" class="textarea-control" rows="5" placeholder="Sequelas físicas graves, fraturas..." oninput="handleFieldChange()"></textarea>
+                        <div class="section-header">
+                            <h2 class="section-title red">Ferimentos Permanentes</h2>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="addConditionItem('ferimentos')">+ Adicionar</button>
+                        </div>
+                        <div id="list-ferimentos" class="condition-cards-list"></div>
                     </div>
+
+                    <!-- DOENÇAS -->
                     <div class="card">
-                        <div class="section-header"><h2 class="section-title amber">Doenças</h2></div>
-                        <textarea id="field-doencas" class="textarea-control" rows="5" placeholder="Sintomas, contaminações, estágio..." oninput="handleFieldChange()"></textarea>
+                        <div class="section-header">
+                            <h2 class="section-title amber">Doenças</h2>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="addConditionItem('doencas')">+ Adicionar</button>
+                        </div>
+                        <div id="list-doencas" class="condition-cards-list"></div>
                     </div>
+
+                    <!-- EQUIPAMENTOS -->
                     <div class="card">
-                        <div class="section-header"><h2 class="section-title">Equipamentos</h2></div>
-                        <textarea id="field-equipamentos" class="textarea-control" rows="5" placeholder="Armas, vestimentas reforçadas, rádio..." oninput="handleFieldChange()"></textarea>
+                        <div class="section-header">
+                            <h2 class="section-title">Equipamentos</h2>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="addConditionItem('equipamentos')">+ Adicionar</button>
+                        </div>
+                        <div id="list-equipamentos" class="condition-cards-list"></div>
                     </div>
                 </div>
 
@@ -534,13 +548,22 @@
                 </div>
 
                 <div class="two-col-grid">
+                    <!-- HABILIDADES NARRATIVAS -->
                     <div class="card">
-                        <div class="section-header"><h2 class="section-title blue">Habilidades Narrativas</h2></div>
-                        <textarea id="field-habilidades" class="textarea-control" rows="6" placeholder="Especialidades, talentos de sobrevivência..." oninput="handleFieldChange()"></textarea>
+                        <div class="section-header">
+                            <h2 class="section-title blue">Habilidades Narrativas</h2>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="addConditionItem('habilidades')">+ Adicionar</button>
+                        </div>
+                        <div id="list-habilidades" class="condition-cards-list"></div>
                     </div>
+
+                    <!-- ATOS DE INSANIDADE -->
                     <div class="card">
-                        <div class="section-header"><h2 class="section-title red">Atos de Insanidade</h2></div>
-                        <textarea id="field-insanidade" class="textarea-control" rows="6" placeholder="Surtos, delírios, decisões extremas..." oninput="handleFieldChange()"></textarea>
+                        <div class="section-header">
+                            <h2 class="section-title red">Atos de Insanidade</h2>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="addConditionItem('insanidade')">+ Adicionar</button>
+                        </div>
+                        <div id="list-insanidade" class="condition-cards-list"></div>
                     </div>
                 </div>
             </section>
