@@ -9,106 +9,159 @@
 <body>
 
     <div id="scanline-overlay" class="scanline-overlay"></div>
+    <div class="ambient-glow ambient-glow-red"></div>
+    <div class="ambient-glow ambient-glow-blue"></div>
 
     <!-- ======================================================================
-         TELA 0: PORTAL DE ACESSO (JOGADOR, MEUS PERSONAGENS OU MESTRE)
+         TELA 0: PORTAL DE ACESSO VTT (VISUAL MODERNO DE SITE / DASHBOARD)
          ====================================================================== -->
     <section id="portal-screen" class="portal-wrapper">
-        <div class="portal-card">
-            <div class="portal-brand">
-                <div class="brand-icon">
-                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="2.2"/>
-                        <path d="M12 3a5.5 5.5 0 0 0-4.76 8.25"/>
-                        <path d="M12 3a5.5 5.5 0 0 1 4.76 8.25"/>
-                        <path d="M4.2 16.5a5.5 5.5 0 0 0 9.53 0"/>
-                        <path d="M4.2 16.5a5.5 5.5 0 0 1 2.38-7.25"/>
-                        <path d="M19.8 16.5a5.5 5.5 0 0 1-9.53 0"/>
-                        <path d="M19.8 16.5a5.5 5.5 0 0 0-2.38-7.25"/>
-                    </svg>
+        <div class="portal-shell">
+            <!-- COLUNA ESQUERDA: APRESENTAÇÃO & MEUS PERSONAGENS RÁPIDOS -->
+            <div class="portal-hero-panel">
+                <div class="portal-top-badge">
+                    <span class="pulse-dot"></span>
+                    <span>PLATAFORMA VTT SINCRONIZADA // V6.0</span>
                 </div>
-                <div>
-                    <h1 class="brand-title">INFECÇÃO <span>X</span></h1>
-                    <p class="portal-sub">TERMINAL DE CONEXÃO DA MESA // V5</p>
-                </div>
-            </div>
 
-            <div class="role-selector three-roles" role="group" aria-label="Escolha seu modo">
-                <button type="button" id="role-btn-player" class="role-option active" onclick="selectPortalRole('player')">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                        <circle cx="12" cy="7" r="4"/>
-                    </svg>
-                    <strong>ENTRAR EM MESA</strong>
-                    <span>Jogar em campanha</span>
-                </button>
-
-                <button type="button" id="role-btn-roster" class="role-option" onclick="selectPortalRole('roster')">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                        <circle cx="9" cy="7" r="4"/>
-                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                    </svg>
-                    <strong>PERSONAGENS</strong>
-                    <span>Criar/editar sem mesa</span>
-                </button>
-
-                <button type="button" id="role-btn-master" class="role-option" onclick="selectPortalRole('master')">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                    </svg>
-                    <strong>SOU MESTRE</strong>
-                    <span>Escudo da campanha</span>
-                </button>
-            </div>
-
-            <!-- MODO 1 & 3: ENTRAR EM CAMPANHA (JOGADOR OU MESTRE) -->
-            <div id="portal-form-session" class="portal-form">
-                <div class="field-group" id="portal-saved-char-picker-group">
-                    <div style="display: flex; justify-content: space-between; align-items: center;">
-                        <label class="field-label" for="portal-saved-char-select">Usar Personagem Salvo no Aparelho (Opcional)</label>
-                        <button type="button" class="btn-mini" onclick="selectPortalRole('roster')">+ Criar Novo</button>
+                <div class="portal-brand-hero">
+                    <div class="brand-icon large">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="2.2"/>
+                            <path d="M12 3a5.5 5.5 0 0 0-4.76 8.25"/>
+                            <path d="M12 3a5.5 5.5 0 0 1 4.76 8.25"/>
+                            <path d="M4.2 16.5a5.5 5.5 0 0 0 9.53 0"/>
+                            <path d="M4.2 16.5a5.5 5.5 0 0 1 2.38-7.25"/>
+                            <path d="M19.8 16.5a5.5 5.5 0 0 1-9.53 0"/>
+                            <path d="M19.8 16.5a5.5 5.5 0 0 0-2.38-7.25"/>
+                        </svg>
                     </div>
-                    <select id="portal-saved-char-select" class="input-control mono" onchange="applySelectedRosterCharacterToPortal()">
-                        <option value="">-- Digitar ID manualmente ou escolher salvo --</option>
-                    </select>
+                    <div>
+                        <h1 class="hero-title">INFECÇÃO <span>X</span></h1>
+                        <p class="hero-tagline">Sobreviva ao colapso. Registre suas cicatrizes, explore zonas contaminadas e conecte-se à mesa em tempo real.</p>
+                    </div>
                 </div>
 
-                <div class="field-group">
-                    <label class="field-label" for="portal-campaign">Código da Campanha / Mesa</label>
-                    <input type="text" id="portal-campaign" class="input-control mono" value="campanha-01" placeholder="ex: campanha-01">
+                <div class="hero-features-grid">
+                    <div class="hero-feature-pill">
+                        <strong>Ficha Viva</strong>
+                        <span>Vitalidade, Mental e Carga sincronizados</span>
+                    </div>
+                    <div class="hero-feature-pill">
+                        <strong>Diário &amp; Bestiário</strong>
+                        <span>Memórias, locais e criaturas descobertas</span>
+                    </div>
+                    <div class="hero-feature-pill">
+                        <strong>Tabuleiro &amp; Som</strong>
+                        <span>Mapas, pinos táticos e trilha sonora</span>
+                    </div>
                 </div>
 
-                <div class="field-group">
-                    <label class="field-label" id="portal-id-label" for="portal-user-id">Seu ID de Sobrevivente</label>
-                    <input type="text" id="portal-user-id" class="input-control mono" placeholder="ex: renato-01" onkeydown="if(event.key==='Enter') enterSession()">
-                </div>
+                <!-- VITRINE DE PERSONAGENS SALVOS NO APARELHO -->
+                <div class="hero-roster-box">
+                    <div class="hero-roster-header">
+                        <div>
+                            <h2 class="hero-roster-title">SEUS SOBREVIVENTES SALVOS</h2>
+                            <span class="section-hint">Clique em jogar para entrar direto ou edite fora da mesa</span>
+                        </div>
+                        <button type="button" class="btn btn-success btn-sm" onclick="focusNewCharacterCreator()">
+                            + Novo Personagem
+                        </button>
+                    </div>
 
-                <div class="field-group" id="portal-pin-group" style="display: none;">
-                    <label class="field-label" for="portal-master-pin">PIN do Escudo do Mestre (4 dígitos — opcional)</label>
-                    <input type="password" id="portal-master-pin" class="input-control mono" maxlength="12" placeholder="Define ou confirma a senha do mestre" onkeydown="if(event.key==='Enter') enterSession()">
+                    <div id="local-roster-list" class="local-roster-list">
+                        <div class="empty-state-box">Nenhum personagem criado neste aparelho ainda.</div>
+                    </div>
                 </div>
-
-                <button type="button" class="btn btn-primary btn-full" onclick="enterSession()">
-                    <span>ACESSAR TERMINAL</span>
-                </button>
             </div>
 
-            <!-- MODO 2: MEUS PERSONAGENS OFFLINE / SEM CAMPANHA -->
-            <div id="portal-roster-panel" class="portal-form hidden">
-                <div class="roster-create-bar">
-                    <input type="text" id="new-local-char-id" class="input-control mono" placeholder="ID ou Nome (ex: marcos-01)" onkeydown="if(event.key==='Enter') createNewLocalCharacter()">
-                    <button type="button" class="btn btn-success" onclick="createNewLocalCharacter()">+ Criar Ficha</button>
+            <!-- COLUNA DIREITA: TERMINAL DE CONEXÃO & CRIAÇÃO -->
+            <div class="portal-card">
+                <div class="portal-card-header">
+                    <span class="card-kicker">TERMINAL DE ACESSO</span>
+                    <h2 class="portal-card-title">Escolha como deseja acessar</h2>
                 </div>
 
-                <div id="local-roster-list" class="local-roster-list">
-                    <div class="empty-state-box">Nenhum personagem criado neste aparelho ainda.</div>
-                </div>
-            </div>
+                <div class="role-selector three-roles" role="group" aria-label="Escolha seu modo">
+                    <button type="button" id="role-btn-player" class="role-option active" onclick="selectPortalRole('player')">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                            <circle cx="12" cy="7" r="4"/>
+                        </svg>
+                        <strong>JOGADOR</strong>
+                        <span>Entrar em mesa</span>
+                    </button>
 
-            <div class="portal-footer-note">
-                Crie seus personagens livremente e entre em qualquer mesa quando quiser
+                    <button type="button" id="role-btn-roster" class="role-option" onclick="selectPortalRole('roster')">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <path d="M12 5v14M5 12h14"/>
+                        </svg>
+                        <strong>CRIAR FICHA</strong>
+                        <span>Oficina offline</span>
+                    </button>
+
+                    <button type="button" id="role-btn-master" class="role-option" onclick="selectPortalRole('master')">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        </svg>
+                        <strong>MESTRE</strong>
+                        <span>Escudo da mesa</span>
+                    </button>
+                </div>
+
+                <!-- MODO 1 & 3: ENTRAR EM CAMPANHA (JOGADOR OU MESTRE) -->
+                <div id="portal-form-session" class="portal-form">
+                    <div class="field-group" id="portal-saved-char-picker-group">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <label class="field-label" for="portal-saved-char-select">Carregar Personagem Salvo</label>
+                            <button type="button" class="btn-mini" onclick="selectPortalRole('roster')">+ Criar Novo</button>
+                        </div>
+                        <select id="portal-saved-char-select" class="input-control mono" onchange="applySelectedRosterCharacterToPortal()">
+                            <option value="">-- Digitar ID manualmente ou escolher salvo --</option>
+                        </select>
+                    </div>
+
+                    <div class="field-group">
+                        <label class="field-label" for="portal-campaign">Código da Campanha / Mesa</label>
+                        <input type="text" id="portal-campaign" class="input-control mono" value="campanha-01" placeholder="ex: campanha-01">
+                    </div>
+
+                    <div class="field-group">
+                        <label class="field-label" id="portal-id-label" for="portal-user-id">Seu ID de Sobrevivente</label>
+                        <input type="text" id="portal-user-id" class="input-control mono" placeholder="ex: renato-01" onkeydown="if(event.key==='Enter') enterSession()">
+                    </div>
+
+                    <div class="field-group" id="portal-pin-group" style="display: none;">
+                        <label class="field-label" for="portal-master-pin">PIN do Escudo do Mestre (opcional)</label>
+                        <input type="password" id="portal-master-pin" class="input-control mono" maxlength="12" placeholder="Define ou confirma a senha do mestre" onkeydown="if(event.key==='Enter') enterSession()">
+                    </div>
+
+                    <button type="button" class="btn btn-primary btn-full" onclick="enterSession()">
+                        <span>CONECTAR NA CAMPANHA</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                            <line x1="5" y1="12" x2="19" y2="12"/>
+                            <polyline points="12 5 19 12 12 19"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- MODO 2: CRIAR NOVO PERSONAGEM OFFLINE / SEM CAMPANHA -->
+                <div id="portal-roster-panel" class="portal-form hidden">
+                    <div class="info-callout">
+                        Monte a ficha completa, atributos, mochila e diário sem precisar estar conectado a uma mesa. Depois, entre em qualquer campanha com 1 clique.
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label" for="new-local-char-id">Nome ou ID do Novo Sobrevivente</label>
+                        <input type="text" id="new-local-char-id" class="input-control mono" placeholder="ex: marcos-01 ou Helena" onkeydown="if(event.key==='Enter') createNewLocalCharacter()">
+                    </div>
+                    <button type="button" class="btn btn-success btn-full" onclick="createNewLocalCharacter()">
+                        <span>+ CRIAR E ABRIR FICHA AGORA</span>
+                    </button>
+                </div>
+
+                <div class="portal-footer-note">
+                    INFECÇÃO X VTT &bull; Sincronização em tempo real + Backup local automático
+                </div>
             </div>
         </div>
     </section>
@@ -174,7 +227,7 @@
                         </button>
 
                         <button type="button" class="btn btn-danger-outline" onclick="switchAccountPortal()" title="Desconectar da mesa e voltar ao menu inicial">
-                            <span>Sair da Mesa</span>
+                            <span>Sair</span>
                         </button>
 
                         <input type="file" id="json-file-input" accept=".json,application/json" style="display: none;" onchange="handleFallbackJsonUpload(event)">
@@ -202,16 +255,19 @@
                     <audio id="native-table-audio" loop preload="auto"></audio>
                 </div>
 
-                <!-- Navegação do JOGADOR (3 Abas) -->
-                <nav id="player-tabs" class="tabs-bar three-tabs" aria-label="Páginas do Jogador">
+                <!-- Navegação do JOGADOR (4 Abas) -->
+                <nav id="player-tabs" class="tabs-bar four-tabs" aria-label="Páginas do Jogador">
                     <button type="button" id="tab-btn-1" class="tab-btn active" onclick="switchPlayerPage(1)">
                         <span>01 // REGISTRO PESSOAL</span>
                     </button>
                     <button type="button" id="tab-btn-2" class="tab-btn" onclick="switchPlayerPage(2)">
-                        <span>02 // CONDIÇÕES E MOCHILA</span>
+                        <span>02 // CONDIÇÕES &amp; MOCHILA</span>
+                    </button>
+                    <button type="button" id="tab-btn-4" class="tab-btn" onclick="switchPlayerPage(4)">
+                        <span>03 // DIÁRIO &amp; BESTIÁRIO</span>
                     </button>
                     <button type="button" id="tab-btn-3" class="tab-btn vision-tab" onclick="switchPlayerPage(3)">
-                        <span>03 // VISÃO DA MESA</span>
+                        <span>04 // VISÃO DA MESA</span>
                         <span id="vision-live-dot" class="live-ping hidden">NOVO</span>
                     </button>
                 </nav>
@@ -222,13 +278,13 @@
                         <span>MAPA &amp; PINOS</span>
                     </button>
                     <button type="button" id="mtab-btn-2" class="tab-btn" onclick="switchMasterPage(2)">
-                        <span>NPCS, PISTAS &amp; ENVIO</span>
+                        <span>CRIATURAS, NPCS &amp; ITENS</span>
                     </button>
                     <button type="button" id="mtab-btn-5" class="tab-btn" onclick="switchMasterPage(5)">
                         <span>MÚSICAS DA MESA</span>
                     </button>
                     <button type="button" id="mtab-btn-3" class="tab-btn" onclick="switchMasterPage(3)">
-                        <span>SOBREVIVENTES</span>
+                        <span>FICHAS DOS JOGADORES</span>
                     </button>
                     <button type="button" id="mtab-btn-4" class="tab-btn" onclick="switchMasterPage(4)">
                         <span>NOTAS SECRETAS</span>
@@ -242,7 +298,7 @@
              ================================================================== -->
         <main id="player-view" class="main-content">
 
-            <!-- PÁGINA 01/02 — REGISTRO PESSOAL -->
+            <!-- PÁGINA 01 — REGISTRO PESSOAL -->
             <section id="page-1" class="page-section">
                 <div class="card">
                     <div class="card-tag">ZONA DE CONTAMINAÇÃO // ARQUIVO 01</div>
@@ -290,31 +346,83 @@
                         </div>
                     </div>
 
+                    <!-- MEDIDORES COM ATUAL / MÁXIMO E BARRA DE COMPARAÇÃO -->
                     <div class="meters-grid">
+                        <!-- VITALIDADE -->
                         <div class="meter-card vitalidade">
-                            <div class="meter-header"><span class="meter-title">VITALIDADE</span></div>
-                            <div class="stepper-row">
-                                <button type="button" class="step-btn minus" onclick="adjustNumberField('vitalidade', -1)">-</button>
-                                <input type="number" id="field-vitalidade" class="meter-input" value="10" min="0" oninput="handleFieldChange()">
-                                <button type="button" class="step-btn plus" onclick="adjustNumberField('vitalidade', 1)">+</button>
+                            <div class="meter-header">
+                                <span class="meter-title">VITALIDADE</span>
+                                <span id="meter-ratio-vitalidade" class="meter-ratio-badge">10 / 10</span>
+                            </div>
+                            <div class="meter-bar-track">
+                                <div id="meter-bar-vitalidade" class="meter-bar-fill vitalidade" style="width: 100%;"></div>
+                            </div>
+                            <div class="dual-meter-row">
+                                <div class="dual-col">
+                                    <span class="dual-sub-label">ATUAL</span>
+                                    <div class="stepper-row">
+                                        <button type="button" class="step-btn minus" onclick="adjustNumberField('vitalidade', -1)">-</button>
+                                        <input type="number" id="field-vitalidade" class="meter-input" value="10" min="0" oninput="handleFieldChange()">
+                                        <button type="button" class="step-btn plus" onclick="adjustNumberField('vitalidade', 1)">+</button>
+                                    </div>
+                                </div>
+                                <div class="dual-slash">/</div>
+                                <div class="dual-col max-col">
+                                    <span class="dual-sub-label">MÁXIMO</span>
+                                    <input type="number" id="field-vitalidadeMax" class="meter-input max-input" value="10" min="1" oninput="handleFieldChange()">
+                                </div>
                             </div>
                         </div>
 
+                        <!-- MENTAL -->
                         <div class="meter-card mental">
-                            <div class="meter-header"><span class="meter-title">MENTAL</span></div>
-                            <div class="stepper-row">
-                                <button type="button" class="step-btn minus" onclick="adjustNumberField('mental', -1)">-</button>
-                                <input type="number" id="field-mental" class="meter-input" value="10" min="0" oninput="handleFieldChange()">
-                                <button type="button" class="step-btn plus" onclick="adjustNumberField('mental', 1)">+</button>
+                            <div class="meter-header">
+                                <span class="meter-title">MENTAL</span>
+                                <span id="meter-ratio-mental" class="meter-ratio-badge">10 / 10</span>
+                            </div>
+                            <div class="meter-bar-track">
+                                <div id="meter-bar-mental" class="meter-bar-fill mental" style="width: 100%;"></div>
+                            </div>
+                            <div class="dual-meter-row">
+                                <div class="dual-col">
+                                    <span class="dual-sub-label">ATUAL</span>
+                                    <div class="stepper-row">
+                                        <button type="button" class="step-btn minus" onclick="adjustNumberField('mental', -1)">-</button>
+                                        <input type="number" id="field-mental" class="meter-input" value="10" min="0" oninput="handleFieldChange()">
+                                        <button type="button" class="step-btn plus" onclick="adjustNumberField('mental', 1)">+</button>
+                                    </div>
+                                </div>
+                                <div class="dual-slash">/</div>
+                                <div class="dual-col max-col">
+                                    <span class="dual-sub-label">MÁXIMO</span>
+                                    <input type="number" id="field-mentalMax" class="meter-input max-input" value="10" min="1" oninput="handleFieldChange()">
+                                </div>
                             </div>
                         </div>
 
+                        <!-- PONTOS NARRATIVOS (PN) -->
                         <div class="meter-card pn">
-                            <div class="meter-header"><span class="meter-title">PONTOS NARRATIVOS (PN)</span></div>
-                            <div class="stepper-row">
-                                <button type="button" class="step-btn minus" onclick="adjustNumberField('pn', -1)">-</button>
-                                <input type="number" id="field-pn" class="meter-input" value="0" min="0" oninput="handleFieldChange()">
-                                <button type="button" class="step-btn plus" onclick="adjustNumberField('pn', 1)">+</button>
+                            <div class="meter-header">
+                                <span class="meter-title">PONTOS NARRATIVOS (PN)</span>
+                                <span id="meter-ratio-pn" class="meter-ratio-badge">0 / 5</span>
+                            </div>
+                            <div class="meter-bar-track">
+                                <div id="meter-bar-pn" class="meter-bar-fill pn" style="width: 0%;"></div>
+                            </div>
+                            <div class="dual-meter-row">
+                                <div class="dual-col">
+                                    <span class="dual-sub-label">ATUAL</span>
+                                    <div class="stepper-row">
+                                        <button type="button" class="step-btn minus" onclick="adjustNumberField('pn', -1)">-</button>
+                                        <input type="number" id="field-pn" class="meter-input" value="0" min="0" oninput="handleFieldChange()">
+                                        <button type="button" class="step-btn plus" onclick="adjustNumberField('pn', 1)">+</button>
+                                    </div>
+                                </div>
+                                <div class="dual-slash">/</div>
+                                <div class="dual-col max-col">
+                                    <span class="dual-sub-label">MÁXIMO</span>
+                                    <input type="number" id="field-pnMax" class="meter-input max-input" value="5" min="1" oninput="handleFieldChange()">
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -376,7 +484,7 @@
                 </div>
             </section>
 
-            <!-- PÁGINA 02/02 — CONDIÇÕES E MOCHILA (COM SISTEMA DE PESO AUTOMÁTICO) -->
+            <!-- PÁGINA 02 — CONDIÇÕES E MOCHILA (COM SISTEMA DE PESO AUTOMÁTICO) -->
             <section id="page-2" class="page-section hidden">
                 <div class="three-col-grid">
                     <div class="card">
@@ -437,7 +545,70 @@
                 </div>
             </section>
 
-            <!-- PÁGINA 03 — VISÃO DA MESA (MAPA COM PINOS + NPCS/PISTAS CLICÁVEIS) -->
+            <!-- PÁGINA 03 — DIÁRIO DE CAMPO, MEMÓRIAS & BESTIÁRIO PESSOAL -->
+            <section id="page-4" class="page-section hidden">
+                <div class="card" style="border-top: 3px solid var(--accent-amber);">
+                    <div class="card-tag">ARQUIVO DE CAMPO // MEMÓRIAS &amp; DESCOBERTAS</div>
+                    <div class="section-header">
+                        <div>
+                            <h2 class="section-title amber">DIÁRIO DO SOBREVIVENTE &amp; BESTIÁRIO</h2>
+                            <span class="section-hint">Registre criaturas enfrentadas, locais visitados, lembranças perdidas e contatos</span>
+                        </div>
+                    </div>
+
+                    <div class="journal-creator-grid">
+                        <div class="field-group">
+                            <label class="field-label" for="journal-category">Categoria do Registro</label>
+                            <select id="journal-category" class="input-control mono">
+                                <option value="criatura">Bestiário / Criatura</option>
+                                <option value="local">Local Visitado</option>
+                                <option value="memoria">Memória / Lembrança</option>
+                                <option value="pessoa">Pessoa / Sobrevivente</option>
+                            </select>
+                        </div>
+
+                        <div class="field-group">
+                            <label class="field-label" for="journal-title">Título / Nome da Descoberta</label>
+                            <input type="text" id="journal-title" class="input-control" placeholder="Ex: Espreitador Cego, Hospital Santa Clara, Lembrança do Pai...">
+                        </div>
+
+                        <div class="field-group">
+                            <label class="field-label" for="journal-image">Foto / Esboço (Opcional)</label>
+                            <input type="file" id="journal-image" accept="image/*" class="input-control">
+                        </div>
+
+                        <div class="field-group col-span-full">
+                            <label class="field-label" for="journal-notes">Anotações, Fraquezas, Detalhes ou Lembrança</label>
+                            <textarea id="journal-notes" class="textarea-control" rows="3" placeholder="Descreva o que aconteceu, pontos fracos da criatura, o que encontrou neste local ou o que lembrou..."></textarea>
+                        </div>
+
+                        <div class="col-span-full" style="display: flex; justify-content: flex-end;">
+                            <button type="button" class="btn btn-primary" onclick="addJournalEntry()">
+                                <span>+ Salvar no Diário / Bestiário</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="section-header">
+                        <h2 class="section-title">REGISTROS SALVOS DO PERSONAGEM</h2>
+                        <div class="journal-filter-bar" id="journal-filter-bar">
+                            <button type="button" class="btn-mini active-filter" onclick="setJournalFilter('todos', this)">Todos</button>
+                            <button type="button" class="btn-mini" onclick="setJournalFilter('criatura', this)">Bestiário</button>
+                            <button type="button" class="btn-mini" onclick="setJournalFilter('local', this)">Locais</button>
+                            <button type="button" class="btn-mini" onclick="setJournalFilter('memoria', this)">Memórias</button>
+                            <button type="button" class="btn-mini" onclick="setJournalFilter('pessoa', this)">Pessoas</button>
+                        </div>
+                    </div>
+
+                    <div id="player-journal-grid" class="journal-cards-grid">
+                        <div class="empty-state-box">Nenhum registro no seu diário ainda. Adicione criaturas, locais visitados ou lembranças acima.</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PÁGINA 04 — VISÃO DA MESA (MAPA COM PINOS + NPCS/PISTAS CLICÁVEIS) -->
             <section id="page-3" class="page-section hidden">
                 <div class="card">
                     <div class="section-header">
@@ -489,7 +660,7 @@
         </main>
 
         <!-- ==================================================================
-             VISÃO DO MESTRE (ESCUDO DIGITAL)
+             VISÃO DO MESTRE (ESCUDO DIGITAL OTIMIZADO)
              ================================================================== -->
         <main id="master-view" class="main-content hidden">
 
@@ -507,7 +678,6 @@
                         </div>
                     </div>
 
-                    <!-- Criar pino livre -->
                     <div class="pin-creator-bar">
                         <input type="text" id="new-pin-label" class="input-control" placeholder="Nome do pino (ex: Infectado 01, Porta, Carro)">
                         <div style="display: flex; gap: 6px; align-items: center;">
@@ -523,7 +693,6 @@
                         <button type="button" class="btn btn-primary" onclick="addCustomMapPin()">+ Colocar Pino</button>
                     </div>
 
-                    <!-- Criar pino de jogador online escolhendo a cor -->
                     <div class="pin-player-bar">
                         <select id="pin-target-player" class="input-control mono">
                             <option value="">Selecione um jogador online...</option>
@@ -583,7 +752,7 @@
                 </div>
             </section>
 
-            <!-- ABA MESTRE 2: CRIADOR DE NPCS, PISTAS & ENVIO DIRETO PARA MOCHILA -->
+            <!-- ABA MESTRE 2: CRIADOR OTIMIZADO DE CRIATURAS, NPCS, PISTAS & ENVIO -->
             <section id="mpage-2" class="page-section hidden">
                 <div class="card" style="border-top: 3px solid var(--accent-emerald);">
                     <div class="section-header">
@@ -623,35 +792,73 @@
                 </div>
 
                 <div class="two-col-grid">
-                    <div class="card">
+                    <!-- CRIADOR TURBINADO DE CRIATURAS & NPCS -->
+                    <div class="card" style="border-top: 3px solid var(--accent-amber);">
                         <div class="section-header">
-                            <h2 class="section-title amber">CADASTRAR PERSONAGEM / NPC / CRIATURA</h2>
+                            <h2 class="section-title amber">CRIADOR RÁPIDO: CRIATURA / NPC</h2>
+                            <span class="section-hint">Use um molde ou preencha livre</span>
                         </div>
-                        <div class="fields-stack">
-                            <input type="text" id="npc-name" class="input-control" placeholder="Nome (ex: Dr. Arnaldo ou Infectado Alfa)">
-                            <input type="text" id="npc-role" class="input-control" placeholder="Papel / Status (ex: Sobrevivente Hostil / Aliado)">
-                            <textarea id="npc-desc" class="textarea-control" rows="3" placeholder="Descrição visual, comportamento ou notas que os jogadores verão quando liberado..."></textarea>
+
+                        <div class="preset-chips-row">
+                            <button type="button" class="btn-mini" onclick="applyNpcPreset('infectado')">+ Molde Infectado</button>
+                            <button type="button" class="btn-mini" onclick="applyNpcPreset('chefe')">+ Molde Aberração</button>
+                            <button type="button" class="btn-mini" onclick="applyNpcPreset('aliado')">+ Molde Aliado</button>
+                            <button type="button" class="btn-mini" onclick="applyNpcPreset('hostil')">+ Molde Hostil</button>
+                        </div>
+
+                        <div class="fields-stack" style="margin-top: 10px;">
+                            <div class="two-col-compact">
+                                <input type="text" id="npc-name" class="input-control" placeholder="Nome (ex: Dr. Arnaldo ou Infectado Alfa)">
+                                <input type="text" id="npc-role" class="input-control" placeholder="Papel / Ameaça (ex: Ameaça Alta / Aliado)">
+                            </div>
+
+                            <!-- STATS SECRETOS DO MESTRE (OPCIONAIS) -->
+                            <div class="npc-stats-mini-grid">
+                                <div class="field-group">
+                                    <label class="field-label" for="npc-hp">Vitalidade (Mestre)</label>
+                                    <input type="text" id="npc-hp" class="input-control mono" placeholder="Ex: 18">
+                                </div>
+                                <div class="field-group">
+                                    <label class="field-label" for="npc-threat">Ataque / Perigo</label>
+                                    <input type="text" id="npc-threat" class="input-control mono" placeholder="Ex: Mordida (3 dano)">
+                                </div>
+                            </div>
+
+                            <textarea id="npc-desc" class="textarea-control" rows="3" placeholder="Descrição visual, comportamento e notas que os jogadores verão quando você revelar..."></textarea>
+
                             <div class="field-group">
                                 <label class="field-label" for="npc-image">Imagem / Retrato (Opcional)</label>
                                 <input type="file" id="npc-image" accept="image/*" class="input-control">
                             </div>
-                            <button type="button" class="btn btn-primary" onclick="createMasterCard('entities')">Salvar NPC (Oculto)</button>
+
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                <button type="button" class="btn" style="flex: 1;" onclick="createMasterCard('entities', false)">Salvar Oculto</button>
+                                <button type="button" class="btn btn-primary" style="flex: 1;" onclick="createMasterCard('entities', true)">Salvar e Revelar Agora</button>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="card">
+                    <!-- CRIADOR RÁPIDO DE PISTAS / DOCUMENTOS -->
+                    <div class="card" style="border-top: 3px solid var(--accent-blue);">
                         <div class="section-header">
-                            <h2 class="section-title blue">CADASTRAR PISTA / DOCUMENTO NA MESA</h2>
+                            <h2 class="section-title blue">CRIADOR RÁPIDO: PISTA / DOCUMENTO</h2>
+                            <span class="section-hint">Aparece na Visão da Mesa</span>
                         </div>
+
                         <div class="fields-stack">
-                            <input type="text" id="item-name" class="input-control" placeholder="Nome (ex: Diário do Laboratório ou Bilhete Rasgado)">
-                            <input type="text" id="item-role" class="input-control" placeholder="Tipo (ex: Pista / Documento / Foto)">
-                            <textarea id="item-desc" class="textarea-control" rows="3" placeholder="Texto da pista ou detalhes que aparecem na Visão da Mesa..."></textarea>
+                            <div class="two-col-compact">
+                                <input type="text" id="item-name" class="input-control" placeholder="Nome (ex: Diário do Laboratório)">
+                                <input type="text" id="item-role" class="input-control" placeholder="Tipo (ex: Documento / Chave / Foto)">
+                            </div>
+                            <textarea id="item-desc" class="textarea-control" rows="5" placeholder="Texto da pista ou detalhes que aparecem na Visão da Mesa..."></textarea>
                             <div class="field-group">
                                 <label class="field-label" for="item-image">Imagem do Documento (Opcional)</label>
                                 <input type="file" id="item-image" accept="image/*" class="input-control">
                             </div>
-                            <button type="button" class="btn btn-primary" onclick="createMasterCard('items')">Salvar Pista (Oculto)</button>
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                <button type="button" class="btn" style="flex: 1;" onclick="createMasterCard('items', false)">Salvar Oculto</button>
+                                <button type="button" class="btn btn-primary" style="flex: 1;" onclick="createMasterCard('items', true)">Salvar e Revelar Agora</button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -659,7 +866,8 @@
                 <div class="two-col-grid">
                     <div class="card">
                         <div class="section-header">
-                            <h2 class="section-title amber">NPCS CADASTRADOS (CONTROLE DE VISÃO)</h2>
+                            <h2 class="section-title amber">CRIATURAS &amp; NPCS CADASTRADOS</h2>
+                            <input type="text" id="filter-master-entities" class="input-control mono search-mini-input" placeholder="Buscar NPC..." oninput="rerenderMasterCardsFromCache()">
                         </div>
                         <div id="master-entities-list" class="cards-feed"></div>
                     </div>
@@ -667,6 +875,7 @@
                     <div class="card">
                         <div class="section-header">
                             <h2 class="section-title blue">PISTAS &amp; DOCUMENTOS CADASTRADOS</h2>
+                            <input type="text" id="filter-master-items" class="input-control mono search-mini-input" placeholder="Buscar pista..." oninput="rerenderMasterCardsFromCache()">
                         </div>
                         <div id="master-items-list" class="cards-feed"></div>
                     </div>
@@ -726,12 +935,14 @@
                 </div>
             </section>
 
-            <!-- ABA MESTRE 3: MONITOR DE SOBREVIVENTES ONLINE DA MESA -->
+            <!-- ABA MESTRE 3: MONITOR COMPLETO DOS SOBREVIVENTES DA MESA -->
             <section id="mpage-3" class="page-section hidden">
                 <div class="card">
                     <div class="section-header">
-                        <h2 class="section-title red">SOBREVIVENTES ONLINE NA CAMPANHA</h2>
-                        <span class="section-hint">Mostra apenas jogadores conectados no momento (sai automaticamente quando fecham ou clicam em Sair)</span>
+                        <div>
+                            <h2 class="section-title red">SOBREVIVENTES ONLINE NA CAMPANHA</h2>
+                            <span class="section-hint">Clique em "Inspecionar Ficha Completa" para ver mochila, traumas, diário e ajustar status</span>
+                        </div>
                     </div>
                     <div id="master-players-overview" class="players-monitor-grid">
                         <div class="empty-state-box">Nenhum jogador conectado nesta campanha no momento.</div>
@@ -773,7 +984,7 @@
     <div id="reset-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
         <div class="modal-card">
             <h3 class="modal-title">Limpar Toda a Ficha?</h3>
-            <p class="modal-desc">Todos os campos, foto e mochila deste ID serão apagados.</p>
+            <p class="modal-desc">Todos os campos, foto, mochila e diário deste ID serão apagados.</p>
             <div class="modal-actions">
                 <button type="button" class="btn" onclick="closeResetModal()">Cancelar</button>
                 <button type="button" class="btn btn-primary" onclick="confirmResetFicha()">Sim, Limpar Tudo</button>
@@ -781,7 +992,7 @@
         </div>
     </div>
 
-    <!-- Modal de Visualização Ampliada de Pista / Imagem / NPC -->
+    <!-- Modal Lightbox de Pista / Imagem / NPC / Diário -->
     <div id="lightbox-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" onclick="if(event.target===this) closeLightbox()">
         <div class="lightbox-card">
             <div class="lightbox-header">
@@ -795,6 +1006,24 @@
                 <img id="lightbox-img" src="" alt="Imagem ampliada">
             </div>
             <div id="lightbox-desc" class="lightbox-desc"></div>
+        </div>
+    </div>
+
+    <!-- Modal de Inspeção Completa da Ficha de um Jogador (Para o Mestre) -->
+    <div id="master-player-inspector-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" onclick="if(event.target===this) closeMasterPlayerInspector()">
+        <div class="lightbox-card inspector-modal-card">
+            <div class="lightbox-header">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <img id="inspector-avatar" src="" alt="Avatar" class="inspector-avatar hidden">
+                    <div>
+                        <h3 id="inspector-title" class="lightbox-title">Ficha do Sobrevivente</h3>
+                        <span id="inspector-subtitle" class="entity-sub"></span>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-danger-outline" onclick="closeMasterPlayerInspector()">Fechar (X)</button>
+            </div>
+
+            <div id="inspector-body" class="inspector-body"></div>
         </div>
     </div>
 
