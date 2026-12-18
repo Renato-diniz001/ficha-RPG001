@@ -23,6 +23,7 @@ let toastTimer = null;
 let currentMapZoom = 1;
 let knownBackpackIds = new Set();
 let hasLoadedInitialBackpack = false;
+let activeJournalFilter = 'todos';
 
 // Estado local de Áudio do Jogador
 let playerAudioUnlocked = false;
@@ -30,7 +31,7 @@ let currentPlayingAudioId = null;
 
 function createDefaultState() {
     return {
-        version: 8,
+        version: 9,
         avatar: '',
         nome: '',
         origem: '',
@@ -38,8 +39,11 @@ function createDefaultState() {
         nascimento: '',
         apelido: '',
         vitalidade: 10,
+        vitalidadeMax: 10,
         mental: 10,
+        mentalMax: 10,
         pn: 0,
+        pnMax: 5,
         instinto: 1,
         mente: 1,
         corpo: 1,
@@ -50,6 +54,7 @@ function createDefaultState() {
         doencas: '',
         equipamentos: '',
         mochila: [],
+        diario: [],
         habilidades: '',
         insanidade: '',
         updatedAt: Date.now()
@@ -65,7 +70,7 @@ const TEXT_FIELDS = [
     'habilidades', 'insanidade'
 ];
 
-const NUMBER_FIELDS = ['vitalidade', 'mental', 'pn', 'instinto', 'mente', 'corpo'];
+const NUMBER_FIELDS = ['vitalidade', 'vitalidadeMax', 'mental', 'mentalMax', 'pn', 'pnMax', 'instinto', 'mente', 'corpo'];
 
 // ==========================================================================
 // GERENCIAMENTO LOCAL DE PERSONAGENS (SEM PRECISAR DE CAMPANHA)
@@ -97,6 +102,12 @@ function deleteCharacterFromLocalRoster(charId) {
     renderLocalRosterUI();
     populateSavedCharSelect();
     showToast(`Personagem "${charId}" removido deste aparelho.`);
+}
+
+function focusNewCharacterCreator() {
+    selectPortalRole('roster');
+    const input = document.getElementById('new-local-char-id');
+    if (input) input.focus();
 }
 
 function createNewLocalCharacter() {
@@ -132,7 +143,7 @@ function joinCampaignWithRosterChar(charId) {
     if (select) select.value = charId;
     document.getElementById('portal-user-id').value = charId;
     document.getElementById('portal-campaign').focus();
-    showToast(`Personagem "${charId}" selecionado! Informe o código da campanha e clique em Acessar Terminal.`);
+    showToast(`Personagem "${charId}" selecionado! Informe a campanha e clique em Conectar.`);
 }
 
 function applySelectedRosterCharacterToPortal() {
@@ -169,7 +180,7 @@ function renderLocalRosterUI() {
     const list = Object.values(roster).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
 
     if (list.length === 0) {
-        container.innerHTML = '<div class="empty-state-box">Nenhum personagem criado neste aparelho ainda. Digite um nome acima e clique em "+ Criar Ficha".</div>';
+        container.innerHTML = '<div class="empty-state-box">Nenhum personagem salvo ainda. Clique em "+ Novo Personagem" para criar sua primeira ficha.</div>';
         return;
     }
 
@@ -177,19 +188,29 @@ function renderLocalRosterUI() {
     list.forEach(entry => {
         const st = entry.state || createDefaultState();
         const displayName = st.nome || st.apelido || entry.id;
+        const initials = displayName.substring(0, 2).toUpperCase();
+        const vitMax = st.vitalidadeMax ?? st.vitalidade ?? 10;
+        const menMax = st.mentalMax ?? st.mental ?? 10;
+
         const card = document.createElement('div');
         card.className = 'roster-char-card';
         card.innerHTML = `
             <div class="roster-char-top">
-                <div>
-                    <strong>${escapeHtml(displayName)}</strong>
-                    <div class="section-hint">ID: ${escapeHtml(entry.id)} &bull; VIT ${st.vitalidade ?? 10} | MEN ${st.mental ?? 10}</div>
+                <div class="roster-char-identity">
+                    ${st.avatar
+                        ? `<img src="${st.avatar}" alt="${escapeHtml(displayName)}" class="roster-mini-avatar">`
+                        : `<div class="roster-mini-avatar">${escapeHtml(initials)}</div>`
+                    }
+                    <div>
+                        <strong>${escapeHtml(displayName)}</strong>
+                        <div class="section-hint">ID: ${escapeHtml(entry.id)} &bull; VIT ${st.vitalidade ?? 10}/${vitMax} | MEN ${st.mental ?? 10}/${menMax}</div>
+                    </div>
                 </div>
-                <span class="visibility-pill visible">LOCAL</span>
+                <span class="visibility-pill visible">SALVO</span>
             </div>
             <div class="roster-char-actions">
+                <button type="button" class="btn-mini btn-success" onclick="joinCampaignWithRosterChar('${escapeHtml(entry.id)}')">Jogar em Mesa</button>
                 <button type="button" class="btn-mini" onclick="openCharacterStandalone('${escapeHtml(entry.id)}')">Editar Ficha</button>
-                <button type="button" class="btn-mini btn-success" onclick="joinCampaignWithRosterChar('${escapeHtml(entry.id)}')">Entrar em Campanha</button>
                 <button type="button" class="btn-mini danger" onclick="deleteCharacterFromLocalRoster('${escapeHtml(entry.id)}')">Excluir</button>
             </div>
         `;
@@ -261,7 +282,6 @@ function selectPortalRole(role) {
     if (role === 'roster') {
         sessionForm.classList.add('hidden');
         rosterPanel.classList.remove('hidden');
-        renderLocalRosterUI();
         return;
     }
 
@@ -366,7 +386,6 @@ async function switchAccountPortal() {
     knownBackpackIds.clear();
     stopLocalAudioEngine();
 
-    // Limpa os parâmetros da URL para não reconectar sozinho ao recarregar
     const cleanUrl = new URL(window.location.href);
     cleanUrl.searchParams.delete('mesa');
     cleanUrl.searchParams.delete('id');
@@ -376,11 +395,9 @@ async function switchAccountPortal() {
     document.getElementById('app-shell').classList.add('hidden');
     document.getElementById('portal-screen').classList.remove('hidden');
 
-    if (sessionConfig.role === 'standalone') {
-        selectPortalRole('roster');
-    } else {
-        selectPortalRole(sessionConfig.role === 'master' ? 'master' : 'player');
-    }
+    renderLocalRosterUI();
+    populateSavedCharSelect();
+    selectPortalRole(sessionConfig.role === 'master' ? 'master' : 'player');
 }
 
 function launchWorkspace() {
@@ -394,7 +411,7 @@ function launchWorkspace() {
         document.getElementById('header-role-title').textContent = 'ESCUDO DO MESTRE';
         document.getElementById('session-badge-info').textContent = `MESA: ${sessionConfig.campaignId.toUpperCase()} // ID: ${sessionConfig.userId.toUpperCase()}`;
     } else if (isStandalone) {
-        document.getElementById('header-role-title').textContent = 'OFICINA DE PERSONAGEM (SEM MESA)';
+        document.getElementById('header-role-title').textContent = 'OFICINA DE PERSONAGEM (OFFLINE)';
         document.getElementById('session-badge-info').textContent = `PERSONAGEM LOCAL // ID: ${sessionConfig.userId.toUpperCase()}`;
         setSyncStatus('online', 'Salvo neste aparelho');
     } else {
@@ -471,6 +488,30 @@ function confirmJoinCampaignFromStandalone() {
 }
 
 // ==========================================================================
+// ATUALIZAÇÃO VISUAL DOS MEDIDORES (ATUAL VS MÁXIMO)
+// ==========================================================================
+function updateMetersComparisonUI() {
+    const configs = [
+        { key: 'vitalidade', maxKey: 'vitalidadeMax' },
+        { key: 'mental', maxKey: 'mentalMax' },
+        { key: 'pn', maxKey: 'pnMax' }
+    ];
+
+    configs.forEach(({ key, maxKey }) => {
+        const cur = Math.max(0, parseInt(fichaState[key], 10) || 0);
+        const max = Math.max(1, parseInt(fichaState[maxKey], 10) || 1);
+        const ratioEl = document.getElementById(`meter-ratio-${key}`);
+        const barEl = document.getElementById(`meter-bar-${key}`);
+
+        if (ratioEl) ratioEl.textContent = `${cur} / ${max}`;
+        if (barEl) {
+            const pct = Math.min(100, Math.max(0, (cur / max) * 100));
+            barEl.style.width = `${pct}%`;
+        }
+    });
+}
+
+// ==========================================================================
 // CÁLCULO AUTOMÁTICO DE PESO DA MOCHILA (ESTILO C.R.I.S.)
 // ==========================================================================
 function calculateBackpackWeightStats(items) {
@@ -532,6 +573,124 @@ function updateWeightUI() {
         alertLabel.className = 'weight-ok';
         alertLabel.textContent = 'Capacidade normal';
     }
+}
+
+// ==========================================================================
+// DIÁRIO DE CAMPO, MEMÓRIAS & BESTIÁRIO PESSOAL DO JOGADOR
+// ==========================================================================
+const JOURNAL_CATEGORY_LABELS = {
+    criatura: 'Bestiário / Criatura',
+    local: 'Local Visitado',
+    memoria: 'Memória / Lembrança',
+    pessoa: 'Pessoa / Sobrevivente'
+};
+
+function addJournalEntry() {
+    const catEl = document.getElementById('journal-category');
+    const titleEl = document.getElementById('journal-title');
+    const notesEl = document.getElementById('journal-notes');
+    const fileEl = document.getElementById('journal-image');
+
+    const title = titleEl.value.trim();
+    if (!title) {
+        showToast('Digite um título ou nome para salvar no diário.');
+        return;
+    }
+
+    const commitJournal = (imgBase64) => {
+        if (!Array.isArray(fichaState.diario)) fichaState.diario = [];
+        fichaState.diario.unshift({
+            id: 'jrnl_' + Date.now() + '_' + Math.random().toString(36).substring(2, 5),
+            category: catEl.value || 'memoria',
+            title: title,
+            notes: notesEl.value.trim(),
+            imageData: imgBase64 || '',
+            createdAt: Date.now()
+        });
+
+        titleEl.value = '';
+        notesEl.value = '';
+        fileEl.value = '';
+        renderJournalEntries();
+        scheduleSave();
+        showToast(`"${title}" registrado no seu diário!`);
+    };
+
+    const file = fileEl.files && fileEl.files[0];
+    if (file) {
+        compressImageFile(file, 640, 0.8, commitJournal);
+    } else {
+        commitJournal('');
+    }
+}
+
+function removeJournalEntry(entryId) {
+    fichaState.diario = (fichaState.diario || []).filter(item => item.id !== entryId);
+    renderJournalEntries();
+    scheduleSave();
+    showToast('Registro removido do diário.');
+}
+
+function setJournalFilter(cat, btnEl) {
+    activeJournalFilter = cat;
+    const bar = document.getElementById('journal-filter-bar');
+    if (bar) {
+        bar.querySelectorAll('.btn-mini').forEach(b => b.classList.remove('active-filter'));
+    }
+    if (btnEl) btnEl.classList.add('active-filter');
+    renderJournalEntries();
+}
+
+function renderJournalEntries() {
+    const grid = document.getElementById('player-journal-grid');
+    if (!grid) return;
+
+    const allEntries = Array.isArray(fichaState.diario) ? fichaState.diario : [];
+    const filtered = activeJournalFilter === 'todos'
+        ? allEntries
+        : allEntries.filter(e => e.category === activeJournalFilter);
+
+    if (filtered.length === 0) {
+        grid.innerHTML = '<div class="empty-state-box">Nenhum registro encontrado nesta categoria ainda.</div>';
+        return;
+    }
+
+    grid.innerHTML = '';
+    filtered.forEach(entry => {
+        const catKey = JOURNAL_CATEGORY_LABELS[entry.category] ? entry.category : 'memoria';
+        const catLabel = JOURNAL_CATEGORY_LABELS[catKey];
+        const card = document.createElement('div');
+        card.className = `journal-card cat-${catKey}`;
+        card.innerHTML = `
+            <div class="journal-card-top">
+                ${entry.imageData ? `<img src="${entry.imageData}" alt="${escapeHtml(entry.title)}" class="entity-thumb" style="cursor: pointer;">` : ''}
+                <div class="entity-info">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;">
+                        <span class="entity-title">${escapeHtml(entry.title)}</span>
+                        <span class="journal-cat-pill ${catKey}">${escapeHtml(catLabel)}</span>
+                    </div>
+                    ${entry.notes ? `<div class="entity-desc">${escapeHtml(entry.notes)}</div>` : ''}
+                </div>
+            </div>
+            <div class="entity-controls" style="justify-content: flex-end;">
+                <button type="button" class="btn-mini" data-action="zoom">Ampliar</button>
+                <button type="button" class="btn-mini danger" onclick="removeJournalEntry('${entry.id}')">Excluir</button>
+            </div>
+        `;
+
+        const openPreview = () => openEntryLightbox({
+            name: entry.title,
+            role: catLabel,
+            desc: entry.notes,
+            imageData: entry.imageData
+        });
+
+        card.querySelector('[data-action="zoom"]').addEventListener('click', openPreview);
+        const img = card.querySelector('.entity-thumb');
+        if (img) img.addEventListener('click', openPreview);
+
+        grid.appendChild(card);
+    });
 }
 
 // ==========================================================================
@@ -880,9 +1039,11 @@ function resetPlayerMapZoom() {
 // NAVEGAÇÃO DE ABAS DO JOGADOR & SALVAMENTO AUTOMÁTICO
 // ==========================================================================
 function switchPlayerPage(num) {
-    [1, 2, 3].forEach(n => {
-        document.getElementById('page-' + n).classList.toggle('hidden', n !== num);
-        document.getElementById('tab-btn-' + n).classList.toggle('active', n === num);
+    [1, 2, 3, 4].forEach(n => {
+        const pageEl = document.getElementById('page-' + n);
+        const btnEl = document.getElementById('tab-btn-' + n);
+        if (pageEl) pageEl.classList.toggle('hidden', n !== num);
+        if (btnEl) btnEl.classList.toggle('active', n === num);
     });
     if (num === 3) {
         document.getElementById('vision-live-dot').classList.add('hidden');
@@ -894,7 +1055,6 @@ function scheduleSave() {
     if (isApplyingRemoteUpdate) return;
     fichaState.updatedAt = Date.now();
 
-    // Sempre salva também na lista de personagens locais do aparelho
     saveCharacterToLocalRoster(sessionConfig.userId, fichaState);
 
     if (sessionConfig.role === 'standalone') {
@@ -926,6 +1086,7 @@ function adjustNumberField(fieldName, delta) {
     const next = Math.max(0, (parseInt(input.value, 10) || 0) + delta);
     input.value = next;
     fichaState[fieldName] = next;
+    updateMetersComparisonUI();
     scheduleSave();
 }
 
@@ -938,9 +1099,11 @@ function handleFieldChange() {
         const el = document.getElementById('field-' + key);
         if (el) {
             const parsed = parseInt(el.value, 10);
-            fichaState[key] = isNaN(parsed) ? 0 : Math.max(0, parsed);
+            const isMaxField = key.endsWith('Max');
+            fichaState[key] = isNaN(parsed) ? (isMaxField ? 1 : 0) : Math.max(isMaxField ? 1 : 0, parsed);
         }
     });
+    updateMetersComparisonUI();
     scheduleSave();
 }
 
@@ -952,10 +1115,12 @@ function renderStateToDOM() {
     });
     NUMBER_FIELDS.forEach(key => {
         const el = document.getElementById('field-' + key);
-        if (el && el !== activeEl) el.value = fichaState[key] ?? 0;
+        if (el && el !== activeEl) el.value = fichaState[key] ?? (key.endsWith('Max') ? 10 : 0);
     });
+    updateMetersComparisonUI();
     updateAvatarUI();
     renderBackpack();
+    renderJournalEntries();
     updateWeightUI();
 }
 
@@ -1149,8 +1314,16 @@ function normalizeImportedData(data) {
     if (!data || typeof data !== 'object') return base;
     TEXT_FIELDS.forEach(k => { if (typeof data[k] === 'string') base[k] = data[k]; });
     NUMBER_FIELDS.forEach(k => {
-        if (data[k] !== undefined && !isNaN(parseInt(data[k], 10))) base[k] = Math.max(0, parseInt(data[k], 10));
+        if (data[k] !== undefined && !isNaN(parseInt(data[k], 10))) {
+            const isMax = k.endsWith('Max');
+            base[k] = Math.max(isMax ? 1 : 0, parseInt(data[k], 10));
+        }
     });
+    // Compatibilidade com fichas antigas sem campos Max
+    if (data.vitalidadeMax === undefined) base.vitalidadeMax = Math.max(10, base.vitalidade);
+    if (data.mentalMax === undefined) base.mentalMax = Math.max(10, base.mental);
+    if (data.pnMax === undefined) base.pnMax = Math.max(5, base.pn);
+
     if (typeof data.avatar === 'string') base.avatar = data.avatar;
     if (Array.isArray(data.mochila)) {
         base.mochila = data.mochila.map(it => ({
@@ -1159,6 +1332,16 @@ function normalizeImportedData(data) {
             descricao: String(it.descricao || ''),
             peso: it.peso !== undefined && !isNaN(parseFloat(it.peso)) ? parseFloat(it.peso) : 1,
             fromMaster: Boolean(it.fromMaster)
+        }));
+    }
+    if (Array.isArray(data.diario)) {
+        base.diario = data.diario.map(entry => ({
+            id: entry.id || ('jrnl_' + Math.random().toString(36).substring(2, 8)),
+            category: String(entry.category || 'memoria'),
+            title: String(entry.title || ''),
+            notes: String(entry.notes || ''),
+            imageData: String(entry.imageData || ''),
+            createdAt: entry.createdAt || Date.now()
         }));
     }
     return base;
@@ -1224,6 +1407,7 @@ function showToast(msg) {
 // ==========================================================================
 window.addEventListener('DOMContentLoaded', () => {
     initFirebase();
+    renderLocalRosterUI();
     populateSavedCharSelect();
 
     const params = new URLSearchParams(window.location.search);
