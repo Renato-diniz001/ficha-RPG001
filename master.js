@@ -402,160 +402,6 @@ async function sendItemDirectlyToPlayer() {
 }
 
 // ==========================================================================
-// BLOCOS DE NOTAS SECRETOS DO MESTRE
-// ==========================================================================
-function renderMasterSecretNotes(notesObj) {
-    const grid = document.getElementById('master-notes-grid');
-    if (!grid) return;
-
-    if (!notesObj) {
-        createMasterSecretNote('Anotações da Sessão 01');
-        return;
-    }
-
-    const notes = Object.values(notesObj).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-    if (grid.contains(document.activeElement) && grid.children.length === notes.length) return;
-
-    grid.innerHTML = '';
-    notes.forEach(note => {
-        const card = document.createElement('div');
-        card.className = 'secret-note-card';
-        card.innerHTML = `
-            <div class="secret-note-header">
-                <input type="text" class="input-control mono" style="font-weight: 700;" value="${escapeHtml(note.title || '')}" placeholder="Título do bloco...">
-                <button type="button" class="btn-mini danger" title="Apagar bloco">X</button>
-            </div>
-            <textarea class="textarea-control" rows="7" placeholder="Segredos da trama, testes ocultos, pontos de vida de chefes...">${escapeHtml(note.content || '')}</textarea>
-        `;
-
-        const titleInput = card.querySelector('input');
-        const textArea = card.querySelector('textarea');
-        const delBtn = card.querySelector('button');
-
-        const scheduleNoteSave = () => {
-            setSyncStatus('syncing', 'Salvando nota secreta...');
-            clearTimeout(noteSaveTimers[note.id]);
-            noteSaveTimers[note.id] = setTimeout(() => {
-                masterCampaignRef.child(`masterSecretNotes/${note.id}`).update({
-                    title: titleInput.value,
-                    content: textArea.value,
-                    updatedAt: Date.now()
-                }).then(() => setSyncStatus('online', 'Nota secreta salva'));
-            }, 500);
-        };
-
-        titleInput.addEventListener('input', scheduleNoteSave);
-        textArea.addEventListener('input', scheduleNoteSave);
-        delBtn.addEventListener('click', () => {
-            masterCampaignRef.child(`masterSecretNotes/${note.id}`).remove();
-        });
-
-        grid.appendChild(card);
-    });
-}
-
-function createMasterSecretNote(defaultTitle = 'Novo Bloco Secreto') {
-    if (!masterCampaignRef) return;
-    const noteId = 'note_' + Date.now() + '_' + Math.random().toString(36).substring(2, 5);
-    masterCampaignRef.child(`masterSecretNotes/${noteId}`).set({
-        id: noteId,
-        title: defaultTitle,
-        content: '',
-        createdAt: Date.now()
-    });
-}
-
-// ==========================================================================
-// UPLOAD & TRANSMISSÃO DE MAPAS
-// ==========================================================================
-function uploadMasterMap() {
-    if (!masterCampaignRef) return;
-    const nameInput = document.getElementById('master-map-name');
-    const fileInput = document.getElementById('master-map-file');
-    const file = fileInput.files && fileInput.files[0];
-
-    if (!file) {
-        showToast('Selecione uma imagem PNG ou JPEG do mapa primeiro.');
-        return;
-    }
-
-    const mapName = nameInput.value.trim() || file.name.replace(/\.[^/.]+$/, '');
-    setSyncStatus('syncing', 'Otimizando e enviando mapa...');
-
-    compressImageFile(file, 1600, 0.82, (base64Image) => {
-        const mapId = 'map_' + Date.now();
-        masterCampaignRef.child(`maps/${mapId}`).set({
-            id: mapId,
-            name: mapName,
-            imageData: base64Image,
-            createdAt: Date.now()
-        }).then(() => {
-            nameInput.value = '';
-            fileInput.value = '';
-            setSyncStatus('online', 'Mapa salvo (Oculto)');
-            showToast(`Mapa "${mapName}" enviado! Clique em Mostrar para liberar aos jogadores.`);
-        }).catch(() => {
-            setSyncStatus('offline', 'Erro ao enviar mapa');
-            showToast('Erro ao enviar mapa.');
-        });
-    });
-}
-
-function toggleMapVisibility(mapId) {
-    if (!masterCampaignRef) return;
-    const nextActiveId = (currentActiveMapId === mapId) ? null : mapId;
-    masterCampaignRef.child('activeMapId').set(nextActiveId).then(() => {
-        showToast(nextActiveId ? 'Mapa LIBERADO na tela dos jogadores!' : 'Mapa OCULTADO dos jogadores.');
-    });
-}
-
-function deleteMasterMap(mapId) {
-    if (!masterCampaignRef) return;
-    if (currentActiveMapId === mapId) {
-        masterCampaignRef.child('activeMapId').set(null);
-    }
-    masterCampaignRef.child(`maps/${mapId}`).remove().then(() => {
-        showToast('Mapa removido da campanha.');
-    });
-}
-
-function renderMasterMaps(mapsObj) {
-    const container = document.getElementById('master-maps-list');
-    if (!container) return;
-    const maps = Object.values(mapsObj).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-
-    if (maps.length === 0) {
-        container.innerHTML = '<div class="empty-state-box">Nenhum mapa enviado ainda. Suba um PNG ou JPG feito no Canva acima.</div>';
-        return;
-    }
-
-    container.innerHTML = '';
-    maps.forEach(map => {
-        const isLive = currentActiveMapId === map.id;
-        const card = document.createElement('div');
-        card.className = `map-item-card ${isLive ? 'active-map' : ''}`;
-        card.innerHTML = `
-            <img src="${map.imageData}" alt="${escapeHtml(map.name)}" class="map-thumb">
-            <div class="map-item-body">
-                <div class="map-item-header">
-                    <strong>${escapeHtml(map.name)}</strong>
-                    <span class="visibility-pill ${isLive ? 'visible' : 'hidden-pill'}">
-                        ${isLive ? 'VISÍVEL NA MESA' : 'OCULTO'}
-                    </span>
-                </div>
-                <div style="display: flex; gap: 8px;">
-                    <button type="button" class="btn ${isLive ? 'btn-danger-outline' : 'btn-success'}" style="flex: 1;" onclick="toggleMapVisibility('${map.id}')">
-                        ${isLive ? 'Ocultar dos Jogadores' : 'Mostrar para Jogadores'}
-                    </button>
-                    <button type="button" class="btn btn-danger-outline" onclick="deleteMasterMap('${map.id}')" title="Excluir mapa">X</button>
-                </div>
-            </div>
-        `;
-        container.appendChild(card);
-    });
-}
-
-// ==========================================================================
 // CRIAÇÃO OTIMIZADA & VISIBILIDADE DE CRIATURAS, NPCS E PISTAS
 // ==========================================================================
 function applyNpcPreset(presetKey) {
@@ -737,6 +583,17 @@ function renderMasterCardsList(containerId, collectionName, dataObj, emptyText, 
 // ==========================================================================
 // MONITOR EM TEMPO REAL & INSPECTOR COMPLETO DOS SOBREVIVENTES (MESTRE)
 // ==========================================================================
+function formatConditionListForInspector(rawVal, emptyLabel) {
+    if (Array.isArray(rawVal)) {
+        if (rawVal.length === 0) return `<p>${emptyLabel}</p>`;
+        return rawVal.map(it => `<p>&bull; <strong>${escapeHtml(it.nome || 'Sem título')}</strong>${it.descricao ? ': ' + escapeHtml(it.descricao) : ''}</p>`).join('');
+    }
+    if (typeof rawVal === 'string' && rawVal.trim()) {
+        return `<p>${escapeHtml(rawVal.trim())}</p>`;
+    }
+    return `<p>${emptyLabel}</p>`;
+}
+
 function renderPlayersMonitor(onlinePlayersObj) {
     const container = document.getElementById('master-players-overview');
     if (!container) return;
@@ -880,25 +737,34 @@ function renderMasterPlayerInspectorBody(playerId, p) {
                 <p><strong>Personalidade:</strong> ${escapeHtml(p.personalidade || 'Não informado')}</p>
             </div>
             <div class="inspector-box">
-                <h4>Ferimentos, Doenças &amp; Insanidade</h4>
-                <p><strong>Ferimentos:</strong> ${escapeHtml(p.ferimentos || 'Nenhum')}</p>
-                <p><strong>Doenças:</strong> ${escapeHtml(p.doencas || 'Nenhuma')}</p>
-                <p><strong>Atos de Insanidade:</strong> ${escapeHtml(p.insanidade || 'Nenhum')}</p>
+                <h4>Ferimentos Permanentes</h4>
+                ${formatConditionListForInspector(p.ferimentos, 'Nenhum ferimento.')}
+            </div>
+            <div class="inspector-box">
+                <h4>Doenças &amp; Atos de Insanidade</h4>
+                <p><strong>Doenças:</strong></p>
+                ${formatConditionListForInspector(p.doencas, 'Nenhuma doença.')}
+                <p style="margin-top:6px;"><strong>Atos de Insanidade:</strong></p>
+                ${formatConditionListForInspector(p.insanidade, 'Nenhum ato de insanidade.')}
             </div>
             <div class="inspector-box">
                 <h4>Equipamentos &amp; Habilidades</h4>
-                <p><strong>Equipamentos:</strong> ${escapeHtml(p.equipamentos || 'Nenhum')}</p>
-                <p><strong>Habilidades:</strong> ${escapeHtml(p.habilidades || 'Nenhuma')}</p>
+                <p><strong>Equipamentos:</strong></p>
+                ${formatConditionListForInspector(p.equipamentos, 'Nenhum equipamento.')}
+                <p style="margin-top:6px;"><strong>Habilidades Narrativas:</strong></p>
+                ${formatConditionListForInspector(p.habilidades, 'Nenhuma habilidade.')}
             </div>
+        </div>
+
+        <div class="inspector-grid">
             <div class="inspector-box">
                 <h4>Mochila (Carga: ${wStats.usedWeight} / ${wStats.maxCapacity})</h4>
                 ${bagHtml}
             </div>
-        </div>
-
-        <div class="inspector-box">
-            <h4>Diário &amp; Bestiário do Jogador (${journal.length})</h4>
-            ${journalHtml}
+            <div class="inspector-box">
+                <h4>Diário &amp; Bestiário do Jogador (${journal.length})</h4>
+                ${journalHtml}
+            </div>
         </div>
     `;
 }
