@@ -31,7 +31,7 @@ let currentPlayingAudioId = null;
 
 function createDefaultState() {
     return {
-        version: 9,
+        version: 10,
         avatar: '',
         nome: '',
         origem: '',
@@ -50,13 +50,13 @@ function createDefaultState() {
         traumas: '',
         vinculos: '',
         personalidade: '',
-        ferimentos: '',
-        doencas: '',
-        equipamentos: '',
+        ferimentos: [],
+        doencas: [],
+        equipamentos: [],
         mochila: [],
         diario: [],
-        habilidades: '',
-        insanidade: '',
+        habilidades: [],
+        insanidade: [],
         updatedAt: Date.now()
     };
 }
@@ -65,10 +65,44 @@ let fichaState = createDefaultState();
 
 const TEXT_FIELDS = [
     'nome', 'origem', 'idade', 'nascimento', 'apelido',
-    'traumas', 'vinculos', 'personalidade',
-    'ferimentos', 'doencas', 'equipamentos',
-    'habilidades', 'insanidade'
+    'traumas', 'vinculos', 'personalidade'
 ];
+
+const CONDITION_LIST_KEYS = [
+    'ferimentos',
+    'doencas',
+    'equipamentos',
+    'habilidades',
+    'insanidade'
+];
+
+const CONDITION_CONFIG = {
+    ferimentos: {
+        emptyText: 'Nenhum ferimento permanente registrado.',
+        namePlaceholder: 'Nome do ferimento (ex: Cicatriz no Ombro)',
+        descPlaceholder: 'Efeito narrativo ou penalidade...'
+    },
+    doencas: {
+        emptyText: 'Nenhuma doença ou contaminação ativa.',
+        namePlaceholder: 'Nome da doença / estágio (ex: Febre Esporo)',
+        descPlaceholder: 'Sintomas, progressão ou tratamento...'
+    },
+    equipamentos: {
+        emptyText: 'Nenhum equipamento registrado.',
+        namePlaceholder: 'Nome do equipamento (ex: Pistola 9mm / Colete)',
+        descPlaceholder: 'Detalhes, munição, alcance ou proteção...'
+    },
+    habilidades: {
+        emptyText: 'Nenhuma habilidade narrativa adicionada.',
+        namePlaceholder: 'Nome da habilidade (ex: Médico de Campo)',
+        descPlaceholder: 'Como e quando esta habilidade ajuda na narrativa...'
+    },
+    insanidade: {
+        emptyText: 'Nenhum ato de insanidade registrado.',
+        namePlaceholder: 'Ato de insanidade (ex: Alucinação Auditiva)',
+        descPlaceholder: 'O que aconteceu e como afeta o sobrevivente...'
+    }
+};
 
 const NUMBER_FIELDS = ['vitalidade', 'vitalidadeMax', 'mental', 'mentalMax', 'pn', 'pnMax', 'instinto', 'mente', 'corpo'];
 
@@ -485,6 +519,101 @@ function confirmJoinCampaignFromStandalone() {
 
     launchWorkspace();
     showToast(`Conectado na campanha "${campaign}" com ${sessionConfig.userId}!`);
+}
+
+// ==========================================================================
+// LISTAS ESTRUTURADAS DE CONDIÇÕES, EQUIPAMENTOS, HABILIDADES E INSANIDADE
+// ==========================================================================
+function addConditionItem(listKey) {
+    if (!CONDITION_LIST_KEYS.includes(listKey)) return;
+    if (!Array.isArray(fichaState[listKey])) fichaState[listKey] = [];
+
+    fichaState[listKey].push({
+        id: 'cond_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+        nome: '',
+        descricao: ''
+    });
+
+    renderConditionList(listKey, true);
+    scheduleSave();
+}
+
+function updateConditionItem(listKey, itemId, field, value) {
+    const list = Array.isArray(fichaState[listKey]) ? fichaState[listKey] : [];
+    const entry = list.find(it => it.id === itemId);
+    if (entry) {
+        entry[field] = value;
+        scheduleSave();
+    }
+}
+
+function removeConditionItem(listKey, itemId) {
+    const list = Array.isArray(fichaState[listKey]) ? fichaState[listKey] : [];
+    fichaState[listKey] = list.filter(it => it.id !== itemId);
+    renderConditionList(listKey, true);
+    scheduleSave();
+}
+
+function renderConditionList(listKey, forceRebuild = false) {
+    const container = document.getElementById(`list-${listKey}`);
+    if (!container) return;
+
+    const items = Array.isArray(fichaState[listKey]) ? fichaState[listKey] : [];
+    const cfg = CONDITION_CONFIG[listKey] || {
+        emptyText: 'Nenhum registro adicionado.',
+        namePlaceholder: 'Nome...',
+        descPlaceholder: 'Descrição...'
+    };
+
+    if (!forceRebuild && container.contains(document.activeElement) && container.children.length === items.length) {
+        return;
+    }
+
+    container.innerHTML = '';
+    if (items.length === 0) {
+        container.innerHTML = `<div class="empty-state-box">${cfg.emptyText}</div>`;
+        return;
+    }
+
+    items.forEach(item => {
+        const card = document.createElement('div');
+        card.className = `condition-entry-card cat-${listKey}`;
+
+        const topRow = document.createElement('div');
+        topRow.className = 'condition-entry-top';
+
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.className = 'input-control';
+        nameInput.placeholder = cfg.namePlaceholder;
+        nameInput.value = item.nome || '';
+        nameInput.addEventListener('input', (e) => updateConditionItem(listKey, item.id, 'nome', e.target.value));
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn-del-entry';
+        delBtn.title = 'Remover item';
+        delBtn.textContent = 'X';
+        delBtn.addEventListener('click', () => removeConditionItem(listKey, item.id));
+
+        topRow.appendChild(nameInput);
+        topRow.appendChild(delBtn);
+
+        const descArea = document.createElement('textarea');
+        descArea.className = 'textarea-control';
+        descArea.rows = 2;
+        descArea.placeholder = cfg.descPlaceholder;
+        descArea.value = item.descricao || '';
+        descArea.addEventListener('input', (e) => updateConditionItem(listKey, item.id, 'descricao', e.target.value));
+
+        card.appendChild(topRow);
+        card.appendChild(descArea);
+        container.appendChild(card);
+    });
+}
+
+function renderAllConditionLists(forceRebuild = false) {
+    CONDITION_LIST_KEYS.forEach(key => renderConditionList(key, forceRebuild));
 }
 
 // ==========================================================================
@@ -1119,6 +1248,7 @@ function renderStateToDOM() {
     });
     updateMetersComparisonUI();
     updateAvatarUI();
+    renderAllConditionLists(false);
     renderBackpack();
     renderJournalEntries();
     updateWeightUI();
@@ -1309,10 +1439,32 @@ function escapeHtml(str) {
         .replace(/"/g, '&quot;');
 }
 
+function normalizeConditionArray(rawVal) {
+    if (Array.isArray(rawVal)) {
+        return rawVal.map(it => ({
+            id: it.id || ('cond_' + Math.random().toString(36).substring(2, 8)),
+            nome: String(it.nome || ''),
+            descricao: String(it.descricao || '')
+        }));
+    }
+    // Retrocompatibilidade com fichas antigas que tinham string corrida
+    if (typeof rawVal === 'string' && rawVal.trim()) {
+        return [{
+            id: 'cond_legacy_' + Math.random().toString(36).substring(2, 6),
+            nome: 'Registro Anterior',
+            descricao: rawVal.trim()
+        }];
+    }
+    return [];
+}
+
 function normalizeImportedData(data) {
     const base = createDefaultState();
     if (!data || typeof data !== 'object') return base;
     TEXT_FIELDS.forEach(k => { if (typeof data[k] === 'string') base[k] = data[k]; });
+    CONDITION_LIST_KEYS.forEach(k => {
+        base[k] = normalizeConditionArray(data[k]);
+    });
     NUMBER_FIELDS.forEach(k => {
         if (data[k] !== undefined && !isNaN(parseInt(data[k], 10))) {
             const isMax = k.endsWith('Max');
