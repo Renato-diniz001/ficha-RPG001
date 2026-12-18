@@ -1,12 +1,15 @@
 // ==========================================================================
-// ESCUDO DO MESTRE — MAPAS, PINOS COLORIDOS, PRESENÇA ONLINE, MÚSICA & NOTAS
+// ESCUDO DO MESTRE — MAPAS, PINOS, CRIADOR DE CRIATURAS & INSPECTOR DE FICHAS
 // ==========================================================================
 let masterCampaignRef = null;
 let currentActiveMapId = null;
 let currentActiveAudioId = null;
 let cachedAllCampaignPlayers = {};
 let cachedOnlinePlayerIds = {};
+let cachedMasterEntities = {};
+let cachedMasterItems = {};
 let noteSaveTimers = {};
+let inspectedPlayerId = null;
 
 function initMasterWorkspace(campaignId) {
     if (!db) {
@@ -53,14 +56,16 @@ function initMasterWorkspace(campaignId) {
         renderMasterMaps(snap.val() || {});
     });
 
-    // 4. Escuta NPCs e Personagens
+    // 4. Escuta NPCs e Criaturas (com cache para busca)
     masterCampaignRef.child('entities').on('value', (snap) => {
-        renderMasterCardsList('master-entities-list', 'entities', snap.val() || {}, 'Nenhum NPC cadastrado.');
+        cachedMasterEntities = snap.val() || {};
+        rerenderMasterCardsFromCache();
     });
 
-    // 5. Escuta Pistas e Documentos
+    // 5. Escuta Pistas e Documentos (com cache para busca)
     masterCampaignRef.child('items').on('value', (snap) => {
-        renderMasterCardsList('master-items-list', 'items', snap.val() || {}, 'Nenhuma pista cadastrada.');
+        cachedMasterItems = snap.val() || {};
+        rerenderMasterCardsFromCache();
     });
 
     // 6. Escuta Biblioteca de Músicas Locais & Música Tocando Agora
@@ -79,6 +84,9 @@ function initMasterWorkspace(campaignId) {
     masterCampaignRef.child('players').on('value', (snap) => {
         cachedAllCampaignPlayers = snap.val() || {};
         refreshOnlinePlayersViews();
+        if (inspectedPlayerId && cachedAllCampaignPlayers[inspectedPlayerId]) {
+            renderMasterPlayerInspectorBody(inspectedPlayerId, cachedAllCampaignPlayers[inspectedPlayerId]);
+        }
     });
 
     masterCampaignRef.child('onlinePlayers').on('value', (snap) => {
@@ -132,7 +140,7 @@ function switchMasterPage(num) {
 }
 
 // ==========================================================================
-// JUKEBOX DE MÚSICAS LOCAIS DO MESTRE (UPLOAD DIRETO DO CELULAR/PC)
+// JUKEBOX DE MÚSICAS LOCAIS DO MESTRE
 // ==========================================================================
 function uploadMasterAudioFile() {
     if (!masterCampaignRef) return;
@@ -221,7 +229,7 @@ function renderMasterAudioList(audioObj) {
     container.innerHTML = '';
     tracks.forEach(track => {
         const isPlaying = currentActiveAudioId === track.id;
-        const safeName = escapeHtml(track.name).replace(/'/g, "\'");
+        const safeName = escapeHtml(track.name).replace(/'/g, "\\'");
 
         const card = document.createElement('div');
         card.className = `entity-card ${isPlaying ? 'is-visible' : 'is-hidden'}`;
@@ -246,7 +254,7 @@ function renderMasterAudioList(audioObj) {
 }
 
 // ==========================================================================
-// CONTROLE DE PINOS COLORIDOS NO MAPA (CRIATURAS E JOGADORES)
+// CONTROLE DE PINOS COLORIDOS NO MAPA
 // ==========================================================================
 function addCustomMapPin() {
     if (!masterCampaignRef) return;
@@ -458,7 +466,7 @@ function createMasterSecretNote(defaultTitle = 'Novo Bloco Secreto') {
 }
 
 // ==========================================================================
-// UPLOAD & TRANSMISSÃO DE MAPAS (PNG / JPEG DO CANVA)
+// UPLOAD & TRANSMISSÃO DE MAPAS
 // ==========================================================================
 function uploadMasterMap() {
     if (!masterCampaignRef) return;
@@ -548,9 +556,51 @@ function renderMasterMaps(mapsObj) {
 }
 
 // ==========================================================================
-// CRIAÇÃO & VISIBILIDADE DE NPCS E PISTAS NA MESA
+// CRIAÇÃO OTIMIZADA & VISIBILIDADE DE CRIATURAS, NPCS E PISTAS
 // ==========================================================================
-function createMasterCard(collectionName) {
+function applyNpcPreset(presetKey) {
+    const presets = {
+        infectado: {
+            name: 'Infectado Rastejante',
+            role: 'Criatura // Ameaça Baixa',
+            hp: '8',
+            threat: 'Arranhão / Mordida (2 dano)',
+            desc: 'Pele acinzentada, movimentos erráticos e sensibilidade a sons altos.'
+        },
+        chefe: {
+            name: 'Aberração Mutante',
+            role: 'Criatura // Ameaça Extrema',
+            hp: '32',
+            threat: 'Investida Brutal (5 dano)',
+            desc: 'Massa muscular deformada pelo patógeno X. Extremamente resistente a armas leves.'
+        },
+        aliado: {
+            name: 'Sobrevivente Isolado',
+            role: 'NPC // Aliado em Potencial',
+            hp: '10',
+            threat: 'Pistola 9mm / Primeiros Socorros',
+            desc: 'Cauteloso, busca suprimentos e informações sobre rotas seguras.'
+        },
+        hostil: {
+            name: 'Saqueador Armado',
+            role: 'NPC // Humano Hostil',
+            hp: '12',
+            threat: 'Faca / Rifle Improvisado (3 dano)',
+            desc: 'Membro de gangue local que disputa recursos na zona de quarentena.'
+        }
+    };
+
+    const p = presets[presetKey];
+    if (!p) return;
+    document.getElementById('npc-name').value = p.name;
+    document.getElementById('npc-role').value = p.role;
+    document.getElementById('npc-hp').value = p.hp;
+    document.getElementById('npc-threat').value = p.threat;
+    document.getElementById('npc-desc').value = p.desc;
+    showToast(`Molde "${p.name}" preenchido! Ajuste como quiser e salve.`);
+}
+
+function createMasterCard(collectionName, revealImmediately = false) {
     if (!masterCampaignRef) return;
     const isEntity = collectionName === 'entities';
     const prefix = isEntity ? 'npc' : 'item';
@@ -559,6 +609,8 @@ function createMasterCard(collectionName) {
     const roleEl = document.getElementById(`${prefix}-role`);
     const descEl = document.getElementById(`${prefix}-desc`);
     const fileEl = document.getElementById(`${prefix}-image`);
+    const hpEl = isEntity ? document.getElementById('npc-hp') : null;
+    const threatEl = isEntity ? document.getElementById('npc-threat') : null;
 
     const name = nameEl.value.trim();
     if (!name) {
@@ -568,20 +620,29 @@ function createMasterCard(collectionName) {
 
     const saveRecord = (imageData) => {
         const cardId = `${prefix}_${Date.now()}`;
-        masterCampaignRef.child(`${collectionName}/${cardId}`).set({
+        const payload = {
             id: cardId,
             name: name,
             role: roleEl.value.trim(),
             desc: descEl.value.trim(),
             imageData: imageData || '',
-            visible: false,
+            visible: Boolean(revealImmediately),
             createdAt: Date.now()
-        }).then(() => {
+        };
+
+        if (isEntity) {
+            payload.secretHp = hpEl ? hpEl.value.trim() : '';
+            payload.secretThreat = threatEl ? threatEl.value.trim() : '';
+        }
+
+        masterCampaignRef.child(`${collectionName}/${cardId}`).set(payload).then(() => {
             nameEl.value = '';
             roleEl.value = '';
             descEl.value = '';
             fileEl.value = '';
-            showToast(`"${name}" salvo como OCULTO.`);
+            if (hpEl) hpEl.value = '';
+            if (threatEl) threatEl.value = '';
+            showToast(revealImmediately ? `"${name}" salvo e REVELADO na mesa!` : `"${name}" salvo como OCULTO.`);
         });
     };
 
@@ -591,6 +652,14 @@ function createMasterCard(collectionName) {
     } else {
         saveRecord('');
     }
+}
+
+function rerenderMasterCardsFromCache() {
+    const entityQuery = (document.getElementById('filter-master-entities')?.value || '').trim().toLowerCase();
+    const itemQuery = (document.getElementById('filter-master-items')?.value || '').trim().toLowerCase();
+
+    renderMasterCardsList('master-entities-list', 'entities', cachedMasterEntities, 'Nenhuma criatura ou NPC cadastrado.', entityQuery);
+    renderMasterCardsList('master-items-list', 'items', cachedMasterItems, 'Nenhuma pista cadastrada.', itemQuery);
 }
 
 function toggleCardVisibility(collectionName, cardId, currentStatus) {
@@ -607,10 +676,18 @@ function deleteMasterCard(collectionName, cardId) {
     });
 }
 
-function renderMasterCardsList(containerId, collectionName, dataObj, emptyText) {
+function renderMasterCardsList(containerId, collectionName, dataObj, emptyText, searchQuery = '') {
     const container = document.getElementById(containerId);
     if (!container) return;
-    const list = Object.values(dataObj).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    let list = Object.values(dataObj).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+    if (searchQuery) {
+        list = list.filter(entry =>
+            (entry.name || '').toLowerCase().includes(searchQuery) ||
+            (entry.role || '').toLowerCase().includes(searchQuery) ||
+            (entry.desc || '').toLowerCase().includes(searchQuery)
+        );
+    }
 
     if (list.length === 0) {
         container.innerHTML = `<div class="empty-state-box">${emptyText}</div>`;
@@ -620,6 +697,8 @@ function renderMasterCardsList(containerId, collectionName, dataObj, emptyText) 
     container.innerHTML = '';
     list.forEach(entry => {
         const isVis = entry.visible === true;
+        const hasSecretStats = entry.secretHp || entry.secretThreat;
+
         const card = document.createElement('div');
         card.className = `entity-card ${isVis ? 'is-visible' : 'is-hidden'}`;
         card.innerHTML = `
@@ -630,6 +709,12 @@ function renderMasterCardsList(containerId, collectionName, dataObj, emptyText) 
                     <span class="visibility-pill ${isVis ? 'visible' : 'hidden-pill'}">${isVis ? 'VISÍVEL' : 'OCULTO'}</span>
                 </div>
                 ${entry.role ? `<div class="entity-sub">${escapeHtml(entry.role)}</div>` : ''}
+                ${hasSecretStats ? `
+                    <div class="master-secret-tag">
+                        ${entry.secretHp ? `<span>VIT: ${escapeHtml(entry.secretHp)}</span>` : ''}
+                        ${entry.secretThreat ? `<span>ATAQUE: ${escapeHtml(entry.secretThreat)}</span>` : ''}
+                    </div>
+                ` : ''}
                 ${entry.desc ? `<div class="entity-desc">${escapeHtml(entry.desc)}</div>` : ''}
                 <div class="entity-controls">
                     <button type="button" class="btn-mini ${isVis ? '' : 'btn-success'}" onclick="toggleCardVisibility('${collectionName}', '${entry.id}', ${isVis})">
@@ -650,7 +735,7 @@ function renderMasterCardsList(containerId, collectionName, dataObj, emptyText) 
 }
 
 // ==========================================================================
-// MONITOR EM TEMPO REAL DOS SOBREVIVENTES ONLINE DA MESA
+// MONITOR EM TEMPO REAL & INSPECTOR COMPLETO DOS SOBREVIVENTES (MESTRE)
 // ==========================================================================
 function renderPlayersMonitor(onlinePlayersObj) {
     const container = document.getElementById('master-players-overview');
@@ -667,26 +752,305 @@ function renderPlayersMonitor(onlinePlayersObj) {
         const card = document.createElement('div');
         card.className = 'player-status-card';
         const displayName = p.nome || p.apelido || playerId;
+        const vitMax = p.vitalidadeMax ?? p.vitalidade ?? 10;
+        const menMax = p.mentalMax ?? p.mental ?? 10;
+        const pnMax = p.pnMax ?? 5;
+
         const wStats = typeof calculateBackpackWeightStats === 'function'
             ? calculateBackpackWeightStats(p.mochila)
             : { usedWeight: 0, maxCapacity: 4 };
 
         card.innerHTML = `
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-                <div>
-                    <strong>${escapeHtml(displayName)}</strong>
-                    <div class="section-hint">ID: ${escapeHtml(playerId)} ${p.origem ? '// Origem: ' + escapeHtml(p.origem) : ''}</div>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    ${p.avatar ? `<img src="${p.avatar}" alt="${escapeHtml(displayName)}" class="roster-mini-avatar">` : ''}
+                    <div>
+                        <strong>${escapeHtml(displayName)}</strong>
+                        <div class="section-hint">ID: ${escapeHtml(playerId)} ${p.origem ? '// Origem: ' + escapeHtml(p.origem) : ''}</div>
+                    </div>
                 </div>
                 <span class="visibility-pill visible">ONLINE</span>
             </div>
             <div class="player-stats-strip">
-                <div class="stat-box"><span>VITALIDADE</span><strong style="color: #f87171;">${p.vitalidade ?? 10}</strong></div>
-                <div class="stat-box"><span>MENTAL</span><strong style="color: #fbbf24;">${p.mental ?? 10}</strong></div>
-                <div class="stat-box"><span>PN</span><strong style="color: #60a5fa;">${p.pn ?? 0}</strong></div>
+                <div class="stat-box"><span>VITALIDADE</span><strong style="color: #f87171;">${p.vitalidade ?? 10}/${vitMax}</strong></div>
+                <div class="stat-box"><span>MENTAL</span><strong style="color: #fbbf24;">${p.mental ?? 10}/${menMax}</strong></div>
+                <div class="stat-box"><span>PN</span><strong style="color: #60a5fa;">${p.pn ?? 0}/${pnMax}</strong></div>
                 <div class="stat-box"><span>CARGA</span><strong style="color: ${wStats.usedWeight > wStats.maxCapacity ? '#f87171' : '#6ee7b7'};">${wStats.usedWeight}/${wStats.maxCapacity}</strong></div>
             </div>
-            <div class="section-hint">
-                Instinto: <strong>${p.instinto ?? 1}</strong> &bull; Mente: <strong>${p.mente ?? 1}</strong> &bull; Corpo: <strong>${p.corpo ?? 1}</strong>
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                <div class="section-hint">
+                    Instinto: <strong>${p.instinto ?? 1}</strong> &bull; Mente: <strong>${p.mente ?? 1}</strong> &bull; Corpo: <strong>${p.corpo ?? 1}</strong>
+                </div>
+                <button type="button" class="btn-mini btn-success" onclick="openMasterPlayerInspector('${escapeHtml(playerId)}')">
+                    Inspecionar Ficha Completa
+                </button>
+            </div>
+        `;
+        container.appendChild(card);
+    });
+}
+
+function openMasterPlayerInspector(playerId) {
+    inspectedPlayerId = playerId;
+    const p = cachedAllCampaignPlayers[playerId] || { nome: playerId };
+    renderMasterPlayerInspectorBody(playerId, p);
+    document.getElementById('master-player-inspector-modal').classList.remove('hidden');
+}
+
+function closeMasterPlayerInspector() {
+    inspectedPlayerId = null;
+    document.getElementById('master-player-inspector-modal').classList.add('hidden');
+}
+
+function masterAdjustPlayerStat(playerId, field, delta) {
+    if (!masterCampaignRef) return;
+    const p = cachedAllCampaignPlayers[playerId] || {};
+    const currentVal = parseInt(p[field], 10) || 0;
+    const nextVal = Math.max(0, currentVal + delta);
+    masterCampaignRef.child(`players/${playerId}/${field}`).set(nextVal);
+}
+
+function renderMasterPlayerInspectorBody(playerId, p) {
+    const displayName = p.nome || p.apelido || playerId;
+    document.getElementById('inspector-title').textContent = displayName;
+    document.getElementById('inspector-subtitle').textContent = `ID: ${playerId} // Apelido: ${p.apelido || '-'} // Idade: ${p.idade || '-'} // Origem: ${p.origem || '-'}`;
+
+    const avatarEl = document.getElementById('inspector-avatar');
+    if (p.avatar) {
+        avatarEl.src = p.avatar;
+        avatarEl.classList.remove('hidden');
+    } else {
+        avatarEl.classList.add('hidden');
+    }
+
+    const vitMax = p.vitalidadeMax ?? p.vitalidade ?? 10;
+    const menMax = p.mentalMax ?? p.mental ?? 10;
+    const pnMax = p.pnMax ?? 5;
+    const bag = Array.isArray(p.mochila) ? p.mochila : [];
+    const journal = Array.isArray(p.diario) ? p.diario : [];
+    const wStats = typeof calculateBackpackWeightStats === 'function'
+        ? calculateBackpackWeightStats(bag)
+        : { usedWeight: 0, maxCapacity: 4 };
+
+    const bagHtml = bag.length === 0
+        ? '<p>Mochila vazia.</p>'
+        : bag.map(it => `<p>&bull; <strong>${escapeHtml(it.nome || 'Item')}</strong> (Peso: ${it.peso ?? 1}) ${it.descricao ? '— ' + escapeHtml(it.descricao) : ''}</p>`).join('');
+
+    const journalHtml = journal.length === 0
+        ? '<p>Nenhum registro no diário ainda.</p>'
+        : journal.map(j => `<p>&bull; <strong>[${escapeHtml((j.category || '').toUpperCase())}] ${escapeHtml(j.title)}</strong>: ${escapeHtml(j.notes || '')}</p>`).join('');
+
+    document.getElementById('inspector-body').innerHTML = `
+        <div class="player-stats-strip">
+            <div class="stat-box">
+                <span>VITALIDADE (${p.vitalidade ?? 10}/${vitMax})</span>
+                <div style="display:flex; justify-content:center; gap:6px; margin-top:4px;">
+                    <button type="button" class="btn-mini danger" onclick="masterAdjustPlayerStat('${escapeHtml(playerId)}', 'vitalidade', -1)">-1</button>
+                    <strong style="color:#f87171;">${p.vitalidade ?? 10}</strong>
+                    <button type="button" class="btn-mini btn-success" onclick="masterAdjustPlayerStat('${escapeHtml(playerId)}', 'vitalidade', 1)">+1</button>
+                </div>
+            </div>
+            <div class="stat-box">
+                <span>MENTAL (${p.mental ?? 10}/${menMax})</span>
+                <div style="display:flex; justify-content:center; gap:6px; margin-top:4px;">
+                    <button type="button" class="btn-mini danger" onclick="masterAdjustPlayerStat('${escapeHtml(playerId)}', 'mental', -1)">-1</button>
+                    <strong style="color:#fbbf24;">${p.mental ?? 10}</strong>
+                    <button type="button" class="btn-mini btn-success" onclick="masterAdjustPlayerStat('${escapeHtml(playerId)}', 'mental', 1)">+1</button>
+                </div>
+            </div>
+            <div class="stat-box">
+                <span>PN (${p.pn ?? 0}/${pnMax})</span>
+                <div style="display:flex; justify-content:center; gap:6px; margin-top:4px;">
+                    <button type="button" class="btn-mini danger" onclick="masterAdjustPlayerStat('${escapeHtml(playerId)}', 'pn', -1)">-1</button>
+                    <strong style="color:#60a5fa;">${p.pn ?? 0}</strong>
+                    <button type="button" class="btn-mini btn-success" onclick="masterAdjustPlayerStat('${escapeHtml(playerId)}', 'pn', 1)">+1</button>
+                </div>
+            </div>
+            <div class="stat-box">
+                <span>ATRIBUTOS</span>
+                <strong>INS ${p.instinto ?? 1} | MEN ${p.mente ?? 1} | COR ${p.corpo ?? 1}</strong>
+            </div>
+        </div>
+
+        <div class="inspector-grid">
+            <div class="inspector-box">
+                <h4>Traumas, Vínculos &amp; Personalidade</h4>
+                <p><strong>Traumas:</strong> ${escapeHtml(p.traumas || 'Nenhum')}</p>
+                <p><strong>Vínculos:</strong> ${escapeHtml(p.vinculos || 'Nenhum')}</p>
+                <p><strong>Personalidade:</strong> ${escapeHtml(p.personalidade || 'Não informado')}</p>
+            </div>
+            <div class="inspector-box">
+                <h4>Ferimentos, Doenças &amp; Insanidade</h4>
+                <p><strong>Ferimentos:</strong> ${escapeHtml(p.ferimentos || 'Nenhum')}</p>
+                <p><strong>Doenças:</strong> ${escapeHtml(p.doencas || 'Nenhuma')}</p>
+                <p><strong>Atos de Insanidade:</strong> ${escapeHtml(p.insanidade || 'Nenhum')}</p>
+            </div>
+            <div class="inspector-box">
+                <h4>Equipamentos &amp; Habilidades</h4>
+                <p><strong>Equipamentos:</strong> ${escapeHtml(p.equipamentos || 'Nenhum')}</p>
+                <p><strong>Habilidades:</strong> ${escapeHtml(p.habilidades || 'Nenhuma')}</p>
+            </div>
+            <div class="inspector-box">
+                <h4>Mochila (Carga: ${wStats.usedWeight} / ${wStats.maxCapacity})</h4>
+                ${bagHtml}
+            </div>
+        </div>
+
+        <div class="inspector-box">
+            <h4>Diário &amp; Bestiário do Jogador (${journal.length})</h4>
+            ${journalHtml}
+        </div>
+    `;
+}
+
+// ==========================================================================
+// BLOCOS DE NOTAS SECRETOS DO MESTRE
+// ==========================================================================
+function renderMasterSecretNotes(notesObj) {
+    const grid = document.getElementById('master-notes-grid');
+    if (!grid) return;
+
+    if (!notesObj) {
+        createMasterSecretNote('Anotações da Sessão 01');
+        return;
+    }
+
+    const notes = Object.values(notesObj).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+    if (grid.contains(document.activeElement) && grid.children.length === notes.length) return;
+
+    grid.innerHTML = '';
+    notes.forEach(note => {
+        const card = document.createElement('div');
+        card.className = 'secret-note-card';
+        card.innerHTML = `
+            <div class="secret-note-header">
+                <input type="text" class="input-control mono" style="font-weight: 700;" value="${escapeHtml(note.title || '')}" placeholder="Título do bloco...">
+                <button type="button" class="btn-mini danger" title="Apagar bloco">X</button>
+            </div>
+            <textarea class="textarea-control" rows="7" placeholder="Segredos da trama, testes ocultos, pontos de vida de chefes...">${escapeHtml(note.content || '')}</textarea>
+        `;
+
+        const titleInput = card.querySelector('input');
+        const textArea = card.querySelector('textarea');
+        const delBtn = card.querySelector('button');
+
+        const scheduleNoteSave = () => {
+            setSyncStatus('syncing', 'Salvando nota secreta...');
+            clearTimeout(noteSaveTimers[note.id]);
+            noteSaveTimers[note.id] = setTimeout(() => {
+                masterCampaignRef.child(`masterSecretNotes/${note.id}`).update({
+                    title: titleInput.value,
+                    content: textArea.value,
+                    updatedAt: Date.now()
+                }).then(() => setSyncStatus('online', 'Nota secreta salva'));
+            }, 500);
+        };
+
+        titleInput.addEventListener('input', scheduleNoteSave);
+        textArea.addEventListener('input', scheduleNoteSave);
+        delBtn.addEventListener('click', () => {
+            masterCampaignRef.child(`masterSecretNotes/${note.id}`).remove();
+        });
+
+        grid.appendChild(card);
+    });
+}
+
+function createMasterSecretNote(defaultTitle = 'Novo Bloco Secreto') {
+    if (!masterCampaignRef) return;
+    const noteId = 'note_' + Date.now() + '_' + Math.random().toString(36).substring(2, 5);
+    masterCampaignRef.child(`masterSecretNotes/${noteId}`).set({
+        id: noteId,
+        title: defaultTitle,
+        content: '',
+        createdAt: Date.now()
+    });
+}
+
+// ==========================================================================
+// UPLOAD & TRANSMISSÃO DE MAPAS
+// ==========================================================================
+function uploadMasterMap() {
+    if (!masterCampaignRef) return;
+    const nameInput = document.getElementById('master-map-name');
+    const fileInput = document.getElementById('master-map-file');
+    const file = fileInput.files && fileInput.files[0];
+
+    if (!file) {
+        showToast('Selecione uma imagem PNG ou JPEG do mapa primeiro.');
+        return;
+    }
+
+    const mapName = nameInput.value.trim() || file.name.replace(/\.[^/.]+$/, '');
+    setSyncStatus('syncing', 'Otimizando e enviando mapa...');
+
+    compressImageFile(file, 1600, 0.82, (base64Image) => {
+        const mapId = 'map_' + Date.now();
+        masterCampaignRef.child(`maps/${mapId}`).set({
+            id: mapId,
+            name: mapName,
+            imageData: base64Image,
+            createdAt: Date.now()
+        }).then(() => {
+            nameInput.value = '';
+            fileInput.value = '';
+            setSyncStatus('online', 'Mapa salvo (Oculto)');
+            showToast(`Mapa "${mapName}" enviado! Clique em Mostrar para liberar aos jogadores.`);
+        }).catch(() => {
+            setSyncStatus('offline', 'Erro ao enviar mapa');
+            showToast('Erro ao enviar mapa.');
+        });
+    });
+}
+
+function toggleMapVisibility(mapId) {
+    if (!masterCampaignRef) return;
+    const nextActiveId = (currentActiveMapId === mapId) ? null : mapId;
+    masterCampaignRef.child('activeMapId').set(nextActiveId).then(() => {
+        showToast(nextActiveId ? 'Mapa LIBERADO na tela dos jogadores!' : 'Mapa OCULTADO dos jogadores.');
+    });
+}
+
+function deleteMasterMap(mapId) {
+    if (!masterCampaignRef) return;
+    if (currentActiveMapId === mapId) {
+        masterCampaignRef.child('activeMapId').set(null);
+    }
+    masterCampaignRef.child(`maps/${mapId}`).remove().then(() => {
+        showToast('Mapa removido da campanha.');
+    });
+}
+
+function renderMasterMaps(mapsObj) {
+    const container = document.getElementById('master-maps-list');
+    if (!container) return;
+    const maps = Object.values(mapsObj).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+    if (maps.length === 0) {
+        container.innerHTML = '<div class="empty-state-box">Nenhum mapa enviado ainda. Suba um PNG ou JPG feito no Canva acima.</div>';
+        return;
+    }
+
+    container.innerHTML = '';
+    maps.forEach(map => {
+        const isLive = currentActiveMapId === map.id;
+        const card = document.createElement('div');
+        card.className = `map-item-card ${isLive ? 'active-map' : ''}`;
+        card.innerHTML = `
+            <img src="${map.imageData}" alt="${escapeHtml(map.name)}" class="map-thumb">
+            <div class="map-item-body">
+                <div class="map-item-header">
+                    <strong>${escapeHtml(map.name)}</strong>
+                    <span class="visibility-pill ${isLive ? 'visible' : 'hidden-pill'}">
+                        ${isLive ? 'VISÍVEL NA MESA' : 'OCULTO'}
+                    </span>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" class="btn ${isLive ? 'btn-danger-outline' : 'btn-success'}" style="flex: 1;" onclick="toggleMapVisibility('${map.id}')">
+                        ${isLive ? 'Ocultar dos Jogadores' : 'Mostrar para Jogadores'}
+                    </button>
+                    <button type="button" class="btn btn-danger-outline" onclick="deleteMasterMap('${map.id}')" title="Excluir mapa">X</button>
+                </div>
             </div>
         `;
         container.appendChild(card);
