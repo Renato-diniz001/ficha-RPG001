@@ -725,6 +725,68 @@ html, body {
 .textarea-control { resize: vertical; min-height: 96px; }
 
 /* ==========================================================================
+   LISTAS ESTRUTURADAS DE CONDIÇÕES (NOME + DESCRIÇÃO)
+   ========================================================================== */
+.condition-cards-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.condition-entry-card {
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-metal);
+    border-left: 3px solid var(--accent-red);
+    border-radius: var(--radius-md);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: border-color 0.18s ease;
+}
+.condition-entry-card:hover { border-color: var(--border-highlight); }
+.condition-entry-card.cat-doencas { border-left-color: var(--accent-amber); }
+.condition-entry-card.cat-equipamentos { border-left-color: var(--text-secondary); }
+.condition-entry-card.cat-habilidades { border-left-color: var(--accent-blue); }
+.condition-entry-card.cat-insanidade { border-left-color: var(--accent-purple); }
+
+.condition-entry-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.condition-entry-top .input-control {
+    font-weight: 700;
+    padding: 7px 10px;
+    font-size: 0.88rem;
+}
+
+.condition-entry-card .textarea-control {
+    min-height: 62px;
+    padding: 7px 10px;
+    font-size: 0.84rem;
+}
+
+.btn-del-entry {
+    width: 34px;
+    height: 36px;
+    flex-shrink: 0;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    background-color: rgba(239, 68, 68, 0.1);
+    color: #fca5a5;
+    font-family: var(--font-mono);
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.btn-del-entry:hover {
+    background-color: rgba(239, 68, 68, 0.25);
+    color: #fff;
+}
+
+/* ==========================================================================
    MEDIDORES COM ATUAL / MÁXIMO E BARRA DE COMPARAÇÃO
    ========================================================================== */
 .meters-grid, .attributes-grid, .three-col-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
@@ -921,11 +983,11 @@ html, body {
     background-color: var(--bg-input);
     border: 1px dashed var(--border-metal);
     border-radius: var(--radius-md);
-    padding: 22px 16px;
+    padding: 20px 14px;
     text-align: center;
     color: var(--text-muted);
     font-family: var(--font-mono);
-    font-size: 0.78rem;
+    font-size: 0.76rem;
 }
 
 .item-row {
